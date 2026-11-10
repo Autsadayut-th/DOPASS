@@ -5,3 +5,8 @@ dist-ssr
 .superpowers
 .DS_Store
 *.log
+android/.gradle
+android/build
+android/app/build
+android/.idea
+android/captures
