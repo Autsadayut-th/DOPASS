@@ -63,7 +63,11 @@ export function importBackupJson(jsonString: string): {
         updatedAt: Number(item.updatedAt) || Date.now(),
       };
 
-      map.set(id, entry);
+      const existingEntry = map.get(id);
+      // Only upsert if entry is new or has newer/equal updatedAt timestamp
+      if (!existingEntry || entry.updatedAt >= existingEntry.updatedAt) {
+        map.set(id, entry);
+      }
       importedCount++;
     }
 

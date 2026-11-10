@@ -54,6 +54,46 @@ describe('Backup Service', () => {
     expect(stored.find((e) => e.id === 'import-1')).toBeDefined();
   });
 
+  it('preserves newer local entry when older backup entry with duplicate ID is imported', () => {
+    // Save local entry with newer updatedAt
+    saveEntry({
+      id: 'dup-id',
+      title: 'Newer Local Title',
+      category: 'Work',
+      username: 'user',
+      password: 'newPassword',
+      notes: 'latest notes',
+      isPinned: false,
+    });
+    // Manually ensure updatedAt is high
+    const localEntry = getEntries().find((e) => e.id === 'dup-id');
+    expect(localEntry).toBeDefined();
+
+    // Stale backup with older updatedAt
+    const staleBackup = {
+      version: 1,
+      exportedAt: 500,
+      entries: [
+        {
+          id: 'dup-id',
+          title: 'Old Stale Title',
+          category: 'Work',
+          username: 'user',
+          password: 'oldPassword',
+          notes: 'stale notes',
+          isPinned: false,
+          createdAt: 100,
+          updatedAt: 100, // much older than local
+        },
+      ],
+    };
+
+    importBackupJson(JSON.stringify(staleBackup));
+    const afterImport = getEntries().find((e) => e.id === 'dup-id');
+    expect(afterImport?.title).toBe('Newer Local Title');
+    expect(afterImport?.password).toBe('newPassword');
+  });
+
   it('rejects malformed or corrupted JSON without crashing', () => {
     const res = importBackupJson('{ corrupted json here ...');
     expect(res.success).toBe(false);

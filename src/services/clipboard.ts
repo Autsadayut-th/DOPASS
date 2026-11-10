@@ -1,20 +1,20 @@
+import { Haptics, ImpactStyle } from '@capacitor/haptics';
+
 export async function copyToClipboard(text: string): Promise<boolean> {
   try {
+    let success = false;
+
     // If native Capacitor clipboard is available
     if (typeof window !== 'undefined' && (window as any).Capacitor?.isPluginAvailable('Clipboard')) {
       const { Clipboard } = await import('@capacitor/clipboard');
       await Clipboard.write({ string: text });
-      return true;
-    }
-
-    // Standard web clipboard fallback
-    if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+      success = true;
+    } else if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+      // Standard web clipboard fallback
       await navigator.clipboard.writeText(text);
-      return true;
-    }
-
-    // Legacy fallback using textarea
-    if (typeof document !== 'undefined') {
+      success = true;
+    } else if (typeof document !== 'undefined') {
+      // Legacy fallback using textarea
       const textarea = document.createElement('textarea');
       textarea.value = text;
       textarea.style.position = 'fixed';
@@ -22,15 +22,21 @@ export async function copyToClipboard(text: string): Promise<boolean> {
       document.body.appendChild(textarea);
       textarea.focus();
       textarea.select();
-      const success = document.execCommand('copy');
+      success = document.execCommand('copy');
       document.body.removeChild(textarea);
-      return success;
     }
 
-    return false;
+    if (success) {
+      try {
+        await Haptics.impact({ style: ImpactStyle.Light });
+      } catch {
+        // Haptics not supported in plain browser - ignore silently
+      }
+    }
+
+    return success;
   } catch (err) {
     console.error('Copy to clipboard failed:', err);
     return false;
   }
 }
-

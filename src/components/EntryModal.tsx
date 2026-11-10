@@ -227,3 +227,4 @@ export const EntryModal: React.FC<EntryModalProps> = ({
     </div>
   );
 };
+

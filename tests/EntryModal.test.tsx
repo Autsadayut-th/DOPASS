@@ -60,3 +60,4 @@ describe('EntryModal Component', () => {
     );
   });
 });
+

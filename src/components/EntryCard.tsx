@@ -90,7 +90,7 @@ export const EntryCard: React.FC<EntryCardProps> = ({
           </div>
 
           {showSopSnippet && (
-            <div className="mt-2 p-2.5 bg-slate-900/90 rounded-xl text-xs text-slate-300 font-mono whitespace-pre-wrap leading-relaxed border border-slate-800 max-h-36 overflow-y-auto">
+            <div className="mt-2 p-2.5 bg-slate-900/90 rounded-xl text-xs text-slate-300 font-mono whitespace-pre-wrap break-words leading-relaxed border border-slate-800 max-h-36 overflow-y-auto">
               {entry.notes}
             </div>
           )}

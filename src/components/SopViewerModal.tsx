@@ -69,7 +69,7 @@ export const SopViewerModal: React.FC<SopViewerModalProps> = ({
 
         {/* Content */}
         <div className="p-5 overflow-y-auto flex-1">
-          <div className="bg-slate-950/80 border border-slate-800/80 rounded-xl p-4 text-sm text-slate-200 font-mono leading-relaxed whitespace-pre-wrap select-text">
+          <div className="bg-slate-950/80 border border-slate-800/80 rounded-xl p-4 text-sm text-slate-200 font-mono leading-relaxed whitespace-pre-wrap break-words select-text">
             {entry.notes || 'ไม่มีบันทึกขั้นตอนการทำงานสำหรับรายการนี้'}
           </div>
         </div>
@@ -87,3 +87,4 @@ export const SopViewerModal: React.FC<SopViewerModalProps> = ({
     </div>
   );
 };
+
