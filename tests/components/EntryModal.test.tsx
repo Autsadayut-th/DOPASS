@@ -38,7 +38,7 @@ describe('EntryModal Component', () => {
 
     render(<EntryModal isOpen={true} onSave={onSave} onClose={onClose} />);
 
-    fireEvent.change(screen.getByPlaceholderText(/ชื่อระบบ เช่น VPN, Server/i), {
+    fireEvent.change(screen.getByPlaceholderText(/ชื่อระบบ หรือ หัวข้อโน้ต/i), {
       target: { value: 'New System' },
     });
     fireEvent.change(screen.getByPlaceholderText(/Username หรือ Email/i), {
@@ -60,18 +60,16 @@ describe('EntryModal Component', () => {
     );
   });
 
-  it('generates a 16-character readable random password without ambiguous chars', () => {
-    const onSave = vi.fn();
-    const onClose = vi.fn();
+  it('does not render random password generator and shows live colorized password preview', () => {
+    render(<EntryModal isOpen={true} onSave={vi.fn()} onClose={vi.fn()} />);
 
-    render(<EntryModal isOpen={true} onSave={onSave} onClose={onClose} />);
+    expect(screen.queryByRole('button', { name: /สุ่มรหัส/i })).toBeNull();
 
-    const genBtn = screen.getByRole('button', { name: /สุ่มรหัส/i });
-    fireEvent.click(genBtn);
+    fireEvent.change(screen.getByPlaceholderText(/รหัสผ่าน/i), {
+      target: { value: 'Ab9!' },
+    });
 
-    const passwordInput = screen.getByPlaceholderText(/รหัสผ่าน/i) as HTMLInputElement;
-    expect(passwordInput.value).toHaveLength(16);
-    expect(passwordInput.value).not.toMatch(/[0OIl1]/);
+    expect(screen.getByTestId('entry-password-preview').textContent).toBe('Ab9!');
   });
 
   it('switches to SOP-only mode, inserts checklist snippet, and shows custom categories', () => {
@@ -104,4 +102,3 @@ describe('EntryModal Component', () => {
     expect(evaluatePasswordStrength('SecureVault#2026')?.level).toBe(3);
   });
 });
-

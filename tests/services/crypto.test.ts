@@ -33,4 +33,14 @@ describe('Crypto Service', () => {
     expect(await verifyPin('1234', salt, hash)).toBe(true);
     expect(await verifyPin('9999', salt, hash)).toBe(false);
   });
+
+  it('rejects out-of-bounds PBKDF2 iterations during decryption', async () => {
+    const payload = await encryptText('hello', 'pass');
+    await expect(
+      decryptText({ ...payload, iterations: 99_999_999 }, 'pass')
+    ).rejects.toThrow(/Invalid PBKDF2 iterations/i);
+    await expect(
+      decryptText({ ...payload, iterations: 100 }, 'pass')
+    ).rejects.toThrow(/Invalid PBKDF2 iterations/i);
+  });
 });

@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Capacitor } from '@capacitor/core';
 import {
   Plus,
-  ShieldCheck,
   HardDriveDownload,
   Sparkles,
   Settings,
@@ -10,19 +9,23 @@ import {
   ArrowUpDown,
   LayoutList,
   Rows3,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import { DopasEntry } from './types/entry';
 import { useEntries, SaveEntryInput } from './hooks/useEntries';
 import { SortMode } from './services/filter';
 import { useAndroidBackButton } from './hooks/useAndroidBackButton';
-import { AppSettings, getSettings } from './services/settings';
+import { AppSettings, getSettings, saveSettings } from './services/settings';
 import { applyScreenshotProtection } from './services/privacy';
+import { applyAppTheme } from './services/theme';
 import { SearchBar } from './components/vault/SearchBar';
 import { CategoryFilter } from './components/vault/CategoryFilter';
 import { EntryCard } from './components/vault/EntryCard';
 import { PinLockScreen } from './components/vault/PinLockScreen';
 import { Toast } from './components/vault/Toast';
 import { EntryModal } from './components/modals/EntryModal';
+import { EntryDetailModal } from './components/modals/EntryDetailModal';
 import { SopViewerModal } from './components/modals/SopViewerModal';
 import { BackupModal } from './components/modals/BackupModal';
 import { ConfirmModal } from './components/modals/ConfirmModal';
@@ -48,7 +51,7 @@ export const App: React.FC = () => {
 
   const [settings, setSettings] = useState<AppSettings>(() => getSettings());
   const [isLocked, setIsLocked] = useState<boolean>(() => getSettings().pinEnabled);
-  const [isCompactView, setIsCompactView] = useState<boolean>(false);
+  const [isDetailedView, setIsDetailedView] = useState<boolean>(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -70,11 +73,21 @@ export const App: React.FC = () => {
   // Modal states
   const [isEntryModalOpen, setIsEntryModalOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<DopasEntry | undefined>(undefined);
+  const [viewingDetailEntryId, setViewingDetailEntryId] = useState<string | null>(null);
   const [viewingSopEntry, setViewingSopEntry] = useState<DopasEntry | undefined>(undefined);
   const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [deletingEntry, setDeletingEntry] = useState<DopasEntry | undefined>(undefined);
   const [readablePasswordEntry, setReadablePasswordEntry] = useState<DopasEntry | undefined>(undefined);
+
+  const viewingDetailEntry = viewingDetailEntryId
+    ? entries.find((e) => e.id === viewingDetailEntryId)
+    : undefined;
+
+  // Sync app theme & Android status bar style on launch and change
+  useEffect(() => {
+    void applyAppTheme(settings.theme);
+  }, [settings.theme]);
 
   // Sync screenshot protection flag on launch
   useEffect(() => {
@@ -139,12 +152,23 @@ export const App: React.FC = () => {
       setViewingSopEntry(undefined);
       return true;
     }
+    if (viewingDetailEntryId) {
+      setViewingDetailEntryId(null);
+      return true;
+    }
     if (searchQuery) {
       setSearchQuery('');
       return true;
     }
     return false;
   });
+
+  const handleToggleTheme = () => {
+    const nextTheme = settings.theme === 'dark' ? 'paper' : 'dark';
+    const updated = saveSettings({ theme: nextTheme });
+    setSettings(updated);
+    showToast(nextTheme === 'dark' ? 'สลับเป็นโหมดสมุดดาร์กแล้ว' : 'สลับเป็นโหมดสมุดกระดาษครีมแล้ว');
+  };
 
   const handleSaveWithToast = (data: SaveEntryInput) => {
     saveEntry(data);
@@ -168,6 +192,9 @@ export const App: React.FC = () => {
 
   const handleConfirmDelete = () => {
     if (!deletingEntry) return;
+    if (viewingDetailEntryId === deletingEntry.id) {
+      setViewingDetailEntryId(null);
+    }
     deleteEntry(deletingEntry.id);
     setDeletingEntry(undefined);
     showToast('ลบรายการเรียบร้อยแล้ว');
@@ -194,7 +221,9 @@ export const App: React.FC = () => {
       notes: nextNotes,
       isPinned: entry.isPinned,
     });
-    setViewingSopEntry({ ...entry, notes: nextNotes, updatedAt: Date.now() });
+    if (viewingSopEntry?.id === entry.id) {
+      setViewingSopEntry({ ...entry, notes: nextNotes, updatedAt: Date.now() });
+    }
   };
 
   if (isLocked && settings.pinEnabled) {
@@ -202,37 +231,37 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col max-w-md mx-auto relative pb-safe shadow-2xl">
-      {/* Top Mobile App Bar */}
-      <header className="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 pt-safe pb-3">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2.5">
+    <div className="min-h-screen notebook-bg text-stone-800 dark:text-slate-100 flex flex-col max-w-md mx-auto relative pb-safe shadow-xl">
+      {/* Slim Sticky Notebook Header (Option A: No Bottom Bar) */}
+      <header className="sticky top-0 z-40 bg-[#F7F2E7]/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-[#E5DAC6] dark:border-slate-800 px-3.5 pt-safe pb-2.5">
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <div className="flex items-center gap-2 min-w-0">
             <img
               src="/icon-512.png"
               alt="DOPAS Logo"
-              className="w-9 h-9 rounded-xl shadow-md shadow-blue-500/20 border border-slate-700/60 object-cover flex-shrink-0"
+              className="w-8 h-8 rounded-xl shadow-sm border border-[#DFD5C3] dark:border-slate-700/60 object-cover flex-shrink-0"
             />
-            <div>
-              <div className="flex items-center gap-1.5">
-                <h1 className="font-extrabold text-base tracking-tight text-white">DOPAS</h1>
-                <span className="text-[10px] px-1.5 py-0.5 font-mono font-semibold rounded-md bg-slate-800 text-slate-300 border border-slate-700/80">
-                  v1.1.0
-                </span>
-                <span className="text-[10px] px-1.5 py-0.5 font-bold uppercase tracking-wider rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1">
-                  <ShieldCheck size={10} />
-                  Offline
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-400">Vault & SOP Runbook</p>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <h1 className="font-extrabold text-[15px] tracking-tight text-stone-900 dark:text-white">
+                DOPAS
+              </h1>
+              <span className="text-[10px] px-1.5 py-0.5 font-mono font-semibold rounded-md bg-[#EFE7D8] dark:bg-slate-800 text-stone-600 dark:text-slate-300 border border-[#DFD5C3] dark:border-slate-700 flex-shrink-0">
+                v1.2.0
+              </span>
+              <span className="inline-flex items-center gap-1 text-[9px] px-1.5 py-0.5 font-bold uppercase tracking-wider rounded-full bg-emerald-500/15 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 dark:border-emerald-500/20 flex-shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                Offline
+              </span>
             </div>
           </div>
 
-          {/* Top Bar Actions */}
-          <div className="flex items-center gap-1.5">
+          {/* Compact Icon-Only Header Actions */}
+          <div className="flex items-center gap-1 flex-shrink-0">
             {settings.pinEnabled && (
               <button
+                type="button"
                 onClick={() => setIsLocked(true)}
-                className="p-2 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 rounded-xl border border-slate-700 transition"
+                className="w-8 h-8 flex items-center justify-center bg-[#FFFDF8] hover:bg-[#EFE7D8] dark:bg-slate-800 dark:hover:bg-slate-700 active:scale-95 text-stone-600 dark:text-slate-300 rounded-xl border border-[#DFD5C3] dark:border-slate-700 transition"
                 title="ล็อกแอปทันที"
                 aria-label="ล็อกแอปทันที"
               >
@@ -240,43 +269,56 @@ export const App: React.FC = () => {
               </button>
             )}
             <button
+              type="button"
+              onClick={handleToggleTheme}
+              className="w-8 h-8 flex items-center justify-center bg-[#FFFDF8] hover:bg-[#EFE7D8] dark:bg-slate-800 dark:hover:bg-slate-700 active:scale-95 text-stone-600 dark:text-amber-300 rounded-xl border border-[#DFD5C3] dark:border-slate-700 transition"
+              title={settings.theme === 'dark' ? 'สลับเป็นสมุดกระดาษครีม' : 'สลับเป็นสมุดดาร์ก'}
+              aria-label="สลับธีมสมุดจด"
+            >
+              {settings.theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsBackupModalOpen(true)}
+              className="w-8 h-8 flex items-center justify-center bg-[#FFFDF8] hover:bg-[#EFE7D8] dark:bg-slate-800 dark:hover:bg-slate-700 active:scale-95 text-stone-600 dark:text-slate-300 rounded-xl border border-[#DFD5C3] dark:border-slate-700 transition"
+              title="สำรอง/กู้คืนข้อมูล"
+              aria-label="สำรองและกู้คืนข้อมูล"
+            >
+              <HardDriveDownload size={15} />
+            </button>
+            <button
+              type="button"
               onClick={() => setIsSettingsModalOpen(true)}
-              className="p-2 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 rounded-xl border border-slate-700 transition"
+              className="w-8 h-8 flex items-center justify-center bg-[#FFFDF8] hover:bg-[#EFE7D8] dark:bg-slate-800 dark:hover:bg-slate-700 active:scale-95 text-stone-600 dark:text-slate-300 rounded-xl border border-[#DFD5C3] dark:border-slate-700 transition"
               title="ตั้งค่าความปลอดภัย"
               aria-label="ตั้งค่าความปลอดภัย"
             >
-              <Settings size={14} />
-            </button>
-            <button
-              onClick={() => setIsBackupModalOpen(true)}
-              className="flex items-center gap-1 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs text-slate-300 rounded-xl border border-slate-700 transition"
-              title="สำรอง/กู้คืนข้อมูล"
-            >
-              <HardDriveDownload size={14} />
-              <span>Backup</span>
+              <Settings size={15} />
             </button>
           </div>
         </div>
 
-        {/* Search Bar */}
+        {/* Search Input */}
         <SearchBar value={searchQuery} onChange={setSearchQuery} />
+
+        {/* Category & Pin Filter Pills */}
+        <div className="pt-2">
+          <CategoryFilter
+            categories={categories}
+            selected={selectedCategory}
+            onSelect={setSelectedCategory}
+          />
+        </div>
       </header>
 
-      {/* Main Content Area */}
-      <main className="p-4 flex-1 space-y-3">
-        {/* Category Pills Bar */}
-        <CategoryFilter
-          categories={categories}
-          selected={selectedCategory}
-          onSelect={setSelectedCategory}
-        />
-
+      {/* Main Content Area (Full Vertical Space) */}
+      <main className="px-3.5 pt-2.5 pb-4 flex-1 space-y-2.5">
         {/* Entries Count & Sort Controls */}
-        <div className="flex items-center justify-between gap-2 text-xs text-slate-400 px-1 pt-1">
+        <div className="flex items-center justify-between gap-2 text-xs text-stone-500 dark:text-slate-400 px-1">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="flex-shrink-0">พบ {filteredEntries.length} รายการ</span>
+            <span className="flex-shrink-0 font-medium">พบ {filteredEntries.length} รายการ</span>
             {searchQuery && (
-              <span className="text-blue-400 truncate max-w-[130px]">
+              <span className="text-blue-600 dark:text-blue-400 truncate max-w-[130px]">
                 คำค้น: "{searchQuery}"
               </span>
             )}
@@ -284,24 +326,24 @@ export const App: React.FC = () => {
           <div className="flex items-center gap-1.5 flex-shrink-0">
             <button
               type="button"
-              onClick={() => setIsCompactView((v) => !v)}
+              onClick={() => setIsDetailedView((v) => !v)}
               className={`p-1.5 rounded-lg border transition active:scale-95 ${
-                isCompactView
-                  ? 'bg-blue-600/20 border-blue-500/40 text-blue-300'
-                  : 'bg-slate-900 border-slate-700/80 text-slate-300 hover:bg-slate-800'
+                isDetailedView
+                  ? 'bg-blue-600/15 border-blue-500/40 text-blue-700 dark:text-blue-300'
+                  : 'bg-[#FFFDF8] dark:bg-slate-900 border-[#DFD5C3] dark:border-slate-700/80 text-stone-600 dark:text-slate-300 hover:bg-[#EFE7D8] dark:hover:bg-slate-800'
               }`}
-              title={isCompactView ? 'สลับเป็นมุมมองเต็ม' : 'สลับเป็นมุมมองย่อ (Compact)'}
-              aria-label={isCompactView ? 'สลับเป็นมุมมองเต็ม' : 'สลับเป็นมุมมองย่อ'}
+              title={isDetailedView ? 'สลับเป็นมุมมองสมุดย่อ (Clean)' : 'สลับเป็นมุมมองการ์ดเต็ม'}
+              aria-label={isDetailedView ? 'สลับเป็นมุมมองสมุดย่อ' : 'สลับเป็นมุมมองการ์ดเต็ม'}
             >
-              {isCompactView ? <Rows3 size={14} /> : <LayoutList size={14} />}
+              {isDetailedView ? <Rows3 size={14} /> : <LayoutList size={14} />}
             </button>
-            <label className="flex items-center gap-1 text-[11px] text-slate-400">
+            <label className="flex items-center gap-1 text-[11px] text-stone-500 dark:text-slate-400">
               <ArrowUpDown size={12} />
               <select
                 aria-label="เรียงลำดับรายการ"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortMode)}
-                className="bg-slate-900 border border-slate-700/80 rounded-lg px-2 py-1 text-[11px] text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="bg-[#FFFDF8] dark:bg-slate-900 border border-[#DFD5C3] dark:border-slate-700/80 rounded-lg px-2 py-1 text-[11px] text-stone-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
               >
                 <option value="updated">แก้ไขล่าสุด</option>
                 <option value="title">ชื่อ (ก-ฮ / A-Z)</option>
@@ -313,14 +355,18 @@ export const App: React.FC = () => {
 
         {/* List of Entry Cards */}
         {filteredEntries.length === 0 ? (
-          <div className="text-center py-12 px-4 space-y-3 border border-dashed border-slate-800 rounded-2xl">
-            <div className="inline-flex p-3 bg-slate-800/80 rounded-full text-slate-400">
+          <div className="text-center py-12 px-4 space-y-3 bg-[#FFFDF8]/80 dark:bg-slate-900/50 border border-dashed border-[#D8CBB4] dark:border-slate-800 rounded-2xl">
+            <div className="inline-flex p-3 bg-[#EFE7D8] dark:bg-slate-800/80 rounded-full text-stone-500 dark:text-slate-400">
               <Sparkles size={24} />
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-medium text-slate-300">ไม่พบรายการข้อมูล</p>
-              <p className="text-xs text-slate-500">
-                {searchQuery ? 'ลองเปลี่ยนคำค้นหา หรือเปลี่ยนหมวดหมู่' : 'เริ่มต้นเพิ่มรหัสผ่านและวิธีทำงานรายการแรกของคุณ'}
+              <p className="text-sm font-medium text-stone-700 dark:text-slate-300">
+                ยังไม่มีบันทึกในหน้านี้
+              </p>
+              <p className="text-xs text-stone-500 dark:text-slate-500">
+                {searchQuery
+                  ? 'ลองเปลี่ยนคำค้นหา หรือเปลี่ยนหมวดหมู่'
+                  : 'เริ่มต้นจดรหัสผ่านและวิธีทำงานรายการแรกของคุณ'}
               </p>
             </div>
             {!searchQuery && (
@@ -329,18 +375,20 @@ export const App: React.FC = () => {
                 className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium rounded-xl shadow-lg shadow-blue-500/20 transition active:scale-95"
               >
                 <Plus size={14} />
-                <span>เพิ่มรายการแรก</span>
+                <span>เพิ่มบันทึกแรก</span>
               </button>
             )}
           </div>
         ) : (
-          <div className={isCompactView ? 'space-y-2' : 'space-y-3'}>
+          <div className={isDetailedView ? 'space-y-3' : 'space-y-2'}>
             {filteredEntries.map((entry) => (
               <EntryCard
                 key={entry.id}
                 entry={entry}
-                compact={isCompactView}
+                detailed={isDetailedView}
+                highlightQuery={searchQuery}
                 showCopyButtons={settings.showCopyButtons}
+                onOpenDetail={(e) => setViewingDetailEntryId(e.id)}
                 onEdit={handleOpenEdit}
                 onDelete={handleRequestDelete}
                 onTogglePin={handleTogglePinWithToast}
@@ -353,20 +401,36 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      {/* Floating Action Button (FAB) */}
-      <div className="fixed bottom-safe-fab right-5 sm:static sm:flex sm:justify-end sm:p-4 z-30">
+      {/* Clean Extended FAB (+ จดใหม่) anchored inside max-w-md container */}
+      <div className="fixed bottom-safe-fab left-1/2 -translate-x-1/2 w-full max-w-md px-4 flex justify-end pointer-events-none z-30">
         <button
+          type="button"
           onClick={handleOpenNew}
-          className="flex items-center justify-center gap-2 p-3.5 sm:px-5 sm:py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-full shadow-2xl shadow-blue-600/40 active:scale-95 transition"
+          className="pointer-events-auto flex items-center justify-center gap-1.5 h-12 px-4 bg-gradient-to-tr from-blue-600 to-indigo-500 hover:from-blue-500 hover:to-indigo-400 text-white rounded-2xl shadow-xl shadow-blue-600/35 active:scale-95 transition"
           aria-label="เพิ่มรายการใหม่"
         >
-          <Plus size={20} />
-          <span className="hidden sm:inline font-semibold text-sm">เพิ่มรายการใหม่</span>
+          <Plus size={18} strokeWidth={2.5} />
+          <span className="font-semibold text-xs tracking-wide">จดใหม่</span>
         </button>
       </div>
 
       {/* Global Toast Feedback */}
       <Toast message={toastMsg} />
+
+      {/* Unified Detail Sheet (Option A) */}
+      <EntryDetailModal
+        isOpen={!!viewingDetailEntry}
+        entry={viewingDetailEntry}
+        showCopyButtons={settings.showCopyButtons}
+        onClose={() => setViewingDetailEntryId(null)}
+        onEdit={handleOpenEdit}
+        onDelete={handleRequestDelete}
+        onTogglePin={handleTogglePinWithToast}
+        onExpandPassword={(e) => setReadablePasswordEntry(e)}
+        onUpdateNotes={handleUpdateSopNotes}
+        onCopied={(label) => showToast(`คัดลอก${label}แล้ว`)}
+        onNotify={showToast}
+      />
 
       {/* Modals */}
       <EntryModal
@@ -417,4 +481,3 @@ export const App: React.FC = () => {
     </div>
   );
 };
-

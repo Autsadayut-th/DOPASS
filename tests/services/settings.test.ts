@@ -14,19 +14,22 @@ describe('Settings Service', () => {
 
   it('returns opt-in zero-friction defaults initially', () => {
     const settings = getSettings();
+    expect(settings.theme).toBe('paper');
     expect(settings.clipboardClearSeconds).toBe(0);
     expect(settings.screenshotProtection).toBe(false);
     expect(settings.showCopyButtons).toBe(true);
     expect(settings.pinEnabled).toBe(false);
   });
 
-  it('persists clipboard timer, showCopyButtons, and screenshot protection settings', () => {
+  it('persists theme, clipboard timer, showCopyButtons, and screenshot protection settings', () => {
     saveSettings({
+      theme: 'dark',
       clipboardClearSeconds: 30,
       screenshotProtection: true,
       showCopyButtons: false,
     });
     const loaded = getSettings();
+    expect(loaded.theme).toBe('dark');
     expect(loaded.clipboardClearSeconds).toBe(30);
     expect(loaded.screenshotProtection).toBe(true);
     expect(loaded.showCopyButtons).toBe(false);
@@ -44,5 +47,10 @@ describe('Settings Service', () => {
 
     disableAppPin();
     expect(getSettings().pinEnabled).toBe(false);
+  });
+
+  it('rejects PIN shorter than 4 or longer than 12 characters', async () => {
+    await expect(enableAppPin('123')).rejects.toThrow(/4–12/);
+    await expect(enableAppPin('1234567890123')).rejects.toThrow(/4–12/);
   });
 });

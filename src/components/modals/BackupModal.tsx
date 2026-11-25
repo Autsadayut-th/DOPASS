@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   X,
   Download,
@@ -37,6 +37,26 @@ export const BackupModal: React.FC<BackupModalProps> = ({
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setStatusMsg(null);
+      setExportPassphrase('');
+      setShowPasteBox(false);
+      setPastedJson('');
+      setPendingEncryptedJson(null);
+      setImportPassphrase('');
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -148,22 +168,24 @@ export const BackupModal: React.FC<BackupModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 pt-safe-overlay sm:p-4 bg-black/75 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 pt-safe-overlay sm:p-4 bg-black/60 dark:bg-black/75 backdrop-blur-sm animate-fadeIn"
       onClick={resetAndClose}
     >
       <div
-        className="bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-slideUp"
+        className="bg-[#FFFDF8] dark:bg-slate-900 border border-[#E5DAC6] dark:border-slate-700/80 rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-slideUp"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E5DAC6] dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <HardDrive className="text-blue-400" size={18} />
-            <h2 className="text-base font-bold text-slate-100">สำรองและกู้คืนข้อมูล</h2>
+            <HardDrive className="text-blue-600 dark:text-blue-400" size={18} />
+            <h2 className="text-base font-bold text-stone-900 dark:text-slate-100">
+              สำรองและกู้คืนข้อมูล
+            </h2>
           </div>
           <button
             onClick={resetAndClose}
-            className="p-1.5 text-slate-400 hover:text-slate-200 rounded-full hover:bg-slate-800 transition"
+            className="p-1.5 text-stone-400 hover:text-stone-700 dark:text-slate-400 dark:hover:text-slate-200 rounded-full hover:bg-[#EFE7D8] dark:hover:bg-slate-800 transition"
           >
             <X size={18} />
           </button>
@@ -171,7 +193,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
 
         {/* Content */}
         <div className="p-5 space-y-4 overflow-y-auto flex-1">
-          <p className="text-xs text-slate-400 leading-relaxed">
+          <p className="text-xs text-stone-500 dark:text-slate-400 leading-relaxed">
             ข้อมูลทั้งหมดของ DOPAS ถูกเก็บไว้ในเครื่องของคุณ 100% (Offline) สามารถส่งออกไฟล์ JSON แบบปกติ หรือใส่ Passphrase เพื่อเข้ารหัส AES-256-GCM ก่อนส่งออกได้
           </p>
 
@@ -179,8 +201,8 @@ export const BackupModal: React.FC<BackupModalProps> = ({
             <div
               className={`p-3 rounded-xl text-xs flex items-center gap-2 ${
                 statusMsg.type === 'success'
-                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                  : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                  : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30'
               }`}
             >
               {statusMsg.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
@@ -189,15 +211,19 @@ export const BackupModal: React.FC<BackupModalProps> = ({
           )}
 
           {/* Export Section */}
-          <div className="bg-slate-800/80 border border-slate-700/60 rounded-xl p-4 space-y-3">
+          <div className="bg-[#F6F0E4] dark:bg-slate-800/80 border border-[#E6DCC9] dark:border-slate-700/60 rounded-xl p-4 space-y-3">
             <div className="space-y-0.5">
-              <h3 className="text-xs font-semibold text-slate-100">ส่งออกข้อมูลสำรอง (Export)</h3>
-              <p className="text-[11px] text-slate-400">แชร์/บันทึกเป็นไฟล์ .json หรือคัดลอกข้อความ JSON สำรองไว้</p>
+              <h3 className="text-xs font-semibold text-stone-900 dark:text-slate-100">
+                ส่งออกข้อมูลสำรอง (Export)
+              </h3>
+              <p className="text-[11px] text-stone-500 dark:text-slate-400">
+                แชร์/บันทึกเป็นไฟล์ .json หรือคัดลอกข้อความ JSON สำรองไว้
+              </p>
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] text-slate-300 flex items-center gap-1">
-                <Lock size={11} className="text-emerald-400" />
+              <label className="text-[11px] text-stone-600 dark:text-slate-300 flex items-center gap-1">
+                <Lock size={11} className="text-emerald-600 dark:text-emerald-400" />
                 <span>รหัสผ่านเข้ารหัสไฟล์ (ไม่บังคับ — เว้นว่างได้)</span>
               </label>
               <input
@@ -205,7 +231,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 value={exportPassphrase}
                 onChange={(e) => setExportPassphrase(e.target.value)}
                 placeholder="ใส่ Passphrase หากต้องการเข้ารหัส AES-GCM..."
-                className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 bg-[#FFFDF8] dark:bg-slate-900 border border-[#DFD5C3] dark:border-slate-700 rounded-xl text-xs text-stone-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
 
@@ -220,7 +246,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               </button>
               <button
                 onClick={handleCopyJson}
-                className="flex items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-700 hover:bg-slate-600 active:scale-95 text-slate-200 text-xs font-medium rounded-xl transition border border-slate-600/60"
+                className="flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#EAE1CF] hover:bg-[#E0D4BD] dark:bg-slate-700 dark:hover:bg-slate-600 active:scale-95 text-stone-700 dark:text-slate-200 text-xs font-medium rounded-xl transition border border-[#DFD5C3] dark:border-slate-600/60"
                 title="คัดลอก JSON (สำรองสำหรับมือถือ)"
               >
                 <Copy size={14} />
@@ -230,10 +256,14 @@ export const BackupModal: React.FC<BackupModalProps> = ({
           </div>
 
           {/* Import Section */}
-          <div className="bg-slate-800/80 border border-slate-700/60 rounded-xl p-4 space-y-3">
+          <div className="bg-[#F6F0E4] dark:bg-slate-800/80 border border-[#E6DCC9] dark:border-slate-700/60 rounded-xl p-4 space-y-3">
             <div className="space-y-0.5">
-              <h3 className="text-xs font-semibold text-slate-100">นำเข้าข้อมูลสำรอง (Import)</h3>
-              <p className="text-[11px] text-slate-400">รองรับทั้งไฟล์ JSON ปกติ และไฟล์ที่เข้ารหัสด้วย Passphrase</p>
+              <h3 className="text-xs font-semibold text-stone-900 dark:text-slate-100">
+                นำเข้าข้อมูลสำรอง (Import)
+              </h3>
+              <p className="text-[11px] text-stone-500 dark:text-slate-400">
+                รองรับทั้งไฟล์ JSON ปกติ และไฟล์ที่เข้ารหัสด้วย Passphrase
+              </p>
             </div>
             <input
               type="file"
@@ -246,7 +276,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
               <button
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isImporting}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-700 hover:bg-slate-600 disabled:opacity-60 active:scale-95 text-slate-200 text-xs font-medium rounded-xl transition border border-slate-600/60"
+                className="flex-1 flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#EAE1CF] hover:bg-[#E0D4BD] dark:bg-slate-700 dark:hover:bg-slate-600 disabled:opacity-60 active:scale-95 text-stone-700 dark:text-slate-200 text-xs font-medium rounded-xl transition border border-[#DFD5C3] dark:border-slate-600/60"
               >
                 <Upload size={14} />
                 <span>เลือกไฟล์ .json</span>
@@ -255,8 +285,8 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 onClick={() => setShowPasteBox((prev) => !prev)}
                 className={`flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-xl transition active:scale-95 border ${
                   showPasteBox
-                    ? 'bg-blue-600/20 text-blue-300 border-blue-500/40'
-                    : 'bg-slate-700 hover:bg-slate-600 text-slate-200 border-slate-600/60'
+                    ? 'bg-blue-600/15 text-blue-700 dark:text-blue-300 border-blue-500/40'
+                    : 'bg-[#EAE1CF] hover:bg-[#E0D4BD] dark:bg-slate-700 dark:hover:bg-slate-600 text-stone-700 dark:text-slate-200 border-[#DFD5C3] dark:border-slate-600/60'
                 }`}
               >
                 <ClipboardPaste size={14} />
@@ -271,7 +301,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                   value={pastedJson}
                   onChange={(e) => setPastedJson(e.target.value)}
                   placeholder='วางข้อความ JSON ที่นี่ เช่น {"version": 1, "entries": [...]}'
-                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 leading-relaxed"
+                  className="w-full px-3 py-2 bg-[#FFFDF8] dark:bg-slate-900 border border-[#DFD5C3] dark:border-slate-700 rounded-xl text-xs text-stone-800 dark:text-slate-200 font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 leading-relaxed"
                 />
                 <button
                   onClick={handlePasteRestore}
@@ -286,9 +316,9 @@ export const BackupModal: React.FC<BackupModalProps> = ({
             {pendingEncryptedJson && (
               <form
                 onSubmit={handleDecryptPending}
-                className="space-y-2 pt-2 border-t border-slate-700/60"
+                className="space-y-2 pt-2 border-t border-[#E6DCC9] dark:border-slate-700/60"
               >
-                <label className="text-[11px] font-medium text-amber-300 flex items-center gap-1">
+                <label className="text-[11px] font-medium text-amber-700 dark:text-amber-300 flex items-center gap-1">
                   <Lock size={12} />
                   <span>กรอก Passphrase เพื่อถอดรหัสข้อมูลที่นำเข้า</span>
                 </label>
@@ -297,7 +327,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                   value={importPassphrase}
                   onChange={(e) => setImportPassphrase(e.target.value)}
                   placeholder="กรอก Passphrase..."
-                  className="w-full px-3 py-2 bg-slate-900 border border-amber-500/40 rounded-xl text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full px-3 py-2 bg-[#FFFDF8] dark:bg-slate-900 border border-amber-500/50 rounded-xl text-xs text-stone-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
                 <button
                   type="submit"
@@ -312,10 +342,10 @@ export const BackupModal: React.FC<BackupModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-5 pt-3 pb-safe-modal sm:py-3 border-t border-slate-800 flex justify-end">
+        <div className="px-5 pt-3 pb-safe-modal sm:py-3 border-t border-[#E5DAC6] dark:border-slate-800 flex justify-end">
           <button
             onClick={resetAndClose}
-            className="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-xl transition"
+            className="px-5 py-2 bg-[#EFE7D8] hover:bg-[#E5DAC6] dark:bg-slate-800 dark:hover:bg-slate-700 text-stone-700 dark:text-slate-300 text-xs font-medium rounded-xl transition"
           >
             ปิด
           </button>

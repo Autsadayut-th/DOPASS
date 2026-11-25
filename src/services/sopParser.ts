@@ -140,6 +140,9 @@ export async function shareSopOnly(
     return 'native-share';
   }
 
-  await copyToClipboard(text);
+  const ok = await copyToClipboard(text);
+  if (!ok) {
+    throw new Error('ไม่สามารถคัดลอก SOP ลงคลิปบอร์ดได้');
+  }
   return 'copied';
 }

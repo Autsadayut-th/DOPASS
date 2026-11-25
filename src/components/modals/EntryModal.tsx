@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   X,
   Pin,
-  Sparkles,
   Heading2,
   CheckSquare,
   Terminal,
@@ -16,6 +15,8 @@ import {
 } from 'lucide-react';
 import { DopasEntry } from '../../types/entry';
 import { parseSopBlocks } from '../../services/sopParser';
+import { getCategoryAccentBgClass } from '../../utils/categoryColors';
+import { renderColorizedPassword } from './ReadablePasswordModal';
 
 interface EntryModalProps {
   isOpen: boolean;
@@ -29,10 +30,6 @@ type EntryMode = 'all' | 'credential' | 'sop';
 
 const CATEGORY_PRESETS = ['Work', 'Server', 'Personal', 'Finance', 'Social', 'Dev'];
 const EMPTY_CATEGORIES: string[] = [];
-
-// Excludes visually ambiguous characters (0, O, I, l, 1) for accurate manual PC typing
-const READABLE_PASSWORD_CHARS =
-  'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*';
 
 export interface PasswordStrength {
   level: 1 | 2 | 3;
@@ -55,7 +52,7 @@ export function evaluatePasswordStrength(password: string): PasswordStrength | n
       level: 3,
       label: 'แข็งแรง',
       barClass: 'bg-emerald-500',
-      textClass: 'text-emerald-400',
+      textClass: 'text-emerald-600 dark:text-emerald-400',
     };
   }
   if (password.length >= 8 && classes >= 2) {
@@ -63,14 +60,14 @@ export function evaluatePasswordStrength(password: string): PasswordStrength | n
       level: 2,
       label: 'ปานกลาง',
       barClass: 'bg-amber-400',
-      textClass: 'text-amber-300',
+      textClass: 'text-amber-700 dark:text-amber-300',
     };
   }
   return {
     level: 1,
     label: 'อ่อน',
     barClass: 'bg-rose-500',
-    textClass: 'text-rose-400',
+    textClass: 'text-rose-600 dark:text-rose-400',
   };
 }
 
@@ -137,6 +134,15 @@ export const EntryModal: React.FC<EntryModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entry, isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   const passwordStrength = useMemo(() => evaluatePasswordStrength(password), [password]);
   const previewBlocks = useMemo(() => (previewSop ? parseSopBlocks(notes) : []), [previewSop, notes]);
 
@@ -144,6 +150,8 @@ export const EntryModal: React.FC<EntryModalProps> = ({
 
   const showCredentials = mode === 'all' || mode === 'credential';
   const showSop = mode === 'all' || mode === 'sop';
+  const accentBgClass = getCategoryAccentBgClass(category || '');
+  const activeCategoryLabel = category.trim() || 'General';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -152,7 +160,7 @@ export const EntryModal: React.FC<EntryModalProps> = ({
     onSave({
       id: entry?.id,
       title: title.trim(),
-      category: category.trim() || 'General',
+      category: activeCategoryLabel,
       url: url.trim() || undefined,
       username: username.trim(),
       password: password.trim(),
@@ -160,29 +168,6 @@ export const EntryModal: React.FC<EntryModalProps> = ({
       isPinned,
     });
     onClose();
-  };
-
-  const generateRandomPassword = () => {
-    const chars = READABLE_PASSWORD_CHARS;
-    const length = 16;
-    let res = '';
-
-    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-      const maxUnbiased = Math.floor(0xffffffff / chars.length) * chars.length;
-      const buf = new Uint32Array(1);
-      while (res.length < length) {
-        crypto.getRandomValues(buf);
-        if (buf[0] < maxUnbiased) {
-          res += chars.charAt(buf[0] % chars.length);
-        }
-      }
-    } else {
-      for (let i = 0; i < length; i++) {
-        res += chars.charAt(Math.floor(Math.random() * chars.length));
-      }
-    }
-
-    setPassword(res);
   };
 
   const insertSopSnippet = (snippet: string) => {
@@ -210,29 +195,51 @@ export const EntryModal: React.FC<EntryModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 pt-safe-overlay sm:p-4 bg-black/75 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-2xl w-full max-w-lg max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-slideUp">
-        {/* Header */}
-        <div className="px-5 pt-4 pb-3 border-b border-slate-800 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-100">
-              {entry ? 'แก้ไขข้อมูล' : 'เพิ่มรายการใหม่'}
-            </h2>
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 pt-safe-overlay sm:p-4 bg-black/55 dark:bg-black/75 backdrop-blur-sm animate-fadeIn"
+      role="dialog"
+      aria-modal="true"
+      aria-label={entry ? 'แก้ไขบันทึก' : 'จดบันทึกใหม่'}
+    >
+      <div className="bg-[#FFFDF8] dark:bg-slate-900 border border-[#E5DAC6] dark:border-slate-700/80 rounded-t-3xl sm:rounded-2xl w-full max-w-lg max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-slideUp">
+        {/* Live Category Color Spine Strip */}
+        <div className={`h-1.5 w-full ${accentBgClass} transition-colors duration-200 flex-shrink-0`} />
+
+        {/* Sheet Header */}
+        <div className="px-4 pt-3 pb-3 border-b border-[#E5DAC6] dark:border-slate-800 space-y-2.5 flex-shrink-0">
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={onClose}
               aria-label="ปิดหน้าต่าง"
-              className="p-1.5 text-slate-400 hover:text-slate-200 rounded-full hover:bg-slate-800 transition"
+              className="inline-flex items-center gap-1 px-2 py-1 text-xs text-stone-500 hover:text-stone-800 dark:text-slate-400 dark:hover:text-slate-100 rounded-lg hover:bg-[#EFE7D8] dark:hover:bg-slate-800 transition"
             >
-              <X size={18} />
+              <X size={16} />
+              <span>ยกเลิก</span>
+            </button>
+            <h2 className="text-sm font-bold text-stone-900 dark:text-slate-100 tracking-tight">
+              {entry ? 'แก้ไขบันทึก' : 'จดบันทึกใหม่'}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setIsPinned((v) => !v)}
+              className={`w-8 h-8 rounded-xl border flex items-center justify-center transition active:scale-90 ${
+                isPinned
+                  ? 'bg-amber-400/20 border-amber-500/50 text-amber-600 dark:text-amber-300'
+                  : 'bg-[#F6F0E4] dark:bg-slate-800 border-[#DFD5C3] dark:border-slate-700 text-stone-400 dark:text-slate-400'
+              }`}
+              title={isPinned ? 'ปักหมุดอยู่' : 'แตะเพื่อปักหมุด'}
+              aria-label="ปักหมุดรายการ"
+            >
+              <Pin size={15} className={isPinned ? 'fill-amber-500 dark:fill-amber-400' : ''} />
             </button>
           </div>
 
-          {/* Entry Mode Segmented Control */}
+          {/* 3-Mode Segmented Control */}
           <div
             role="tablist"
             aria-label="ประเภทข้อมูล"
-            className="grid grid-cols-3 gap-1 p-1 bg-slate-950/80 border border-slate-800 rounded-xl"
+            className="grid grid-cols-3 gap-1 p-1 bg-[#F2EADD] dark:bg-slate-950/80 border border-[#E5DAC6] dark:border-slate-800 rounded-xl"
           >
             {[
               { id: 'all' as EntryMode, label: 'ทั้งหมด', icon: Layers },
@@ -250,7 +257,7 @@ export const EntryModal: React.FC<EntryModalProps> = ({
                   className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-medium transition ${
                     active
                       ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30'
-                      : 'text-slate-400 hover:text-slate-200'
+                      : 'text-stone-600 dark:text-slate-400 hover:text-stone-900 dark:hover:text-slate-200'
                   }`}
                 >
                   <Icon size={13} />
@@ -261,152 +268,169 @@ export const EntryModal: React.FC<EntryModalProps> = ({
           </div>
         </div>
 
-        {/* Form wrapper with scrollable body + sticky footer */}
+        {/* Form Body + Sticky Footer */}
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
-          <div className="p-5 space-y-4 overflow-y-auto flex-1">
-            {/* Title & Pin */}
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-300">ชื่อระบบ / ชื่องาน *</label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="ชื่อระบบ เช่น VPN, Server, เครื่องปริ้น"
-                  className="flex-1 px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-                <button
-                  type="button"
-                  onClick={() => setIsPinned(!isPinned)}
-                  className={`p-2.5 rounded-xl border transition ${
-                    isPinned
-                      ? 'bg-amber-400/20 border-amber-400/50 text-amber-300'
-                      : 'bg-slate-800 border-slate-700 text-slate-400'
-                  }`}
-                  title={isPinned ? 'ปักหมุดอยู่' : 'แตะเพื่อปักหมุด'}
-                  aria-label="ปักหมุดรายการ"
-                >
-                  <Pin size={18} className={isPinned ? 'fill-amber-400' : ''} />
-                </button>
-              </div>
-            </div>
+          <div className="px-4 py-4 space-y-4 overflow-y-auto flex-1">
+            {/* 1. Notebook Page Heading Title + Single-Row Category Chips */}
+            <div className="space-y-2.5">
+              <input
+                type="text"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="ชื่อระบบ หรือ หัวข้อโน้ต..."
+                aria-label="ชื่อระบบหรือหัวข้อโน้ต"
+                className="w-full text-[17px] font-bold bg-transparent border-b-2 border-[#E5DAC6] dark:border-slate-700 focus:border-blue-500 pb-1.5 text-stone-900 dark:text-white placeholder:font-normal placeholder:text-stone-400 dark:placeholder:text-slate-500 focus:outline-none transition"
+              />
 
-            {/* Category */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300">หมวดหมู่</label>
-              <div className="flex flex-wrap gap-1.5">
-                {allCategoryOptions.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => {
-                      setCategory(preset);
-                      setShowCustomCategory(false);
-                    }}
-                    className={`px-3 py-1 rounded-lg text-xs font-medium transition ${
-                      category === preset && !showCustomCategory
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                    }`}
-                  >
-                    {preset}
-                  </button>
-                ))}
+              {/* Horizontal Scrollable Category Pills with Color Dots */}
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                {allCategoryOptions.map((preset) => {
+                  const active = category === preset && !showCustomCategory;
+                  const dotClass = active ? 'bg-white' : getCategoryAccentBgClass(preset);
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => {
+                        setCategory(preset);
+                        setShowCustomCategory(false);
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition active:scale-95 ${
+                        active
+                          ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                          : 'bg-[#F6F0E4] dark:bg-slate-800 text-stone-700 dark:text-slate-300 border-[#DFD5C3] dark:border-slate-700 hover:bg-[#EFE7D8] dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${dotClass}`} />
+                      <span>{preset}</span>
+                    </button>
+                  );
+                })}
                 <button
                   type="button"
                   onClick={() => setShowCustomCategory((v) => !v)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium border transition ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition active:scale-95 ${
                     showCustomCategory
-                      ? 'bg-indigo-600/25 border-indigo-500/50 text-indigo-300'
-                      : 'bg-slate-800/60 border-slate-700/80 text-slate-400 hover:text-slate-200'
+                      ? 'bg-indigo-600/15 border-indigo-500/50 text-indigo-700 dark:text-indigo-300'
+                      : 'bg-[#F6F0E4] dark:bg-slate-800/60 border-[#DFD5C3] dark:border-slate-700/80 text-stone-500 dark:text-slate-400 hover:text-stone-800 dark:hover:text-slate-200'
                   }`}
                 >
                   <Plus size={12} />
                   <span>อื่นๆ</span>
                 </button>
               </div>
+
               {showCustomCategory && (
                 <input
                   type="text"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                   placeholder="พิมพ์ชื่อหมวดหมู่เอง..."
-                  className="w-full mt-1 px-3 py-2 bg-slate-800/80 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 bg-[#F6F0E4] dark:bg-slate-800/80 border border-[#DFD5C3] dark:border-slate-700 rounded-xl text-xs text-stone-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               )}
             </div>
 
-            {/* Credentials Section */}
+            {/* 2. Grouped 3-in-1 Vault Credentials Card (Matches Detail Sheet) */}
             {showCredentials && (
-              <div className="space-y-3 pt-1">
-                {/* URL / IP */}
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-300">
-                    ลิงก์เข้าระบบ / IP Address
-                  </label>
-                  <input
-                    type="text"
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                    placeholder="เช่น 172.22.96.37 หรือ https://..."
-                    className="w-full px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-slate-100 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between px-0.5">
+                  <span className="text-xs font-semibold text-stone-600 dark:text-slate-400">
+                    ข้อมูลเข้าระบบ (ไม่บังคับ)
+                  </span>
                 </div>
 
-                {/* Username & Password */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-slate-300">Username / Account</label>
+                <div className="rounded-2xl border border-[#E6DCC9] dark:border-slate-800 bg-[#F6F0E4] dark:bg-slate-950/75 overflow-hidden divide-y divide-[#E6DCC9] dark:divide-slate-800">
+                  {/* Link / IP Row */}
+                  <div className="flex items-center gap-2 px-3.5 py-2.5">
+                    <label
+                      htmlFor="entry-url-input"
+                      className="text-xs font-semibold text-stone-500 dark:text-slate-400 w-11 flex-shrink-0"
+                    >
+                      Link
+                    </label>
                     <input
+                      id="entry-url-input"
+                      type="text"
+                      value={url}
+                      onChange={(e) => setUrl(e.target.value)}
+                      placeholder="172.22.96.37 หรือ https://..."
+                      className="flex-1 min-w-0 bg-transparent text-stone-900 dark:text-slate-100 text-sm font-mono placeholder:text-stone-400 dark:placeholder:text-slate-500 focus:outline-none"
+                    />
+                  </div>
+
+                  {/* Username Row */}
+                  <div className="flex items-center gap-2 px-3.5 py-2.5">
+                    <label
+                      htmlFor="entry-user-input"
+                      className="text-xs font-semibold text-stone-500 dark:text-slate-400 w-11 flex-shrink-0"
+                    >
+                      User
+                    </label>
+                    <input
+                      id="entry-user-input"
                       type="text"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
                       placeholder="Username หรือ Email"
-                      className="w-full px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-slate-100 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="flex-1 min-w-0 bg-transparent text-stone-900 dark:text-slate-100 text-sm font-mono placeholder:text-stone-400 dark:placeholder:text-slate-500 focus:outline-none"
                     />
                   </div>
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-semibold text-slate-300">Password</label>
-                      <button
-                        type="button"
-                        onClick={generateRandomPassword}
-                        title="สุ่มรหัสผ่าน 16 ตัวแบบตัด 0/O/l/1/I ออก"
-                        className="text-[11px] text-blue-400 hover:text-blue-300 flex items-center gap-1"
-                      >
-                        <Sparkles size={11} />
-                        <span>สุ่มรหัส</span>
-                      </button>
-                    </div>
-                    <input
-                      type="text"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="รหัสผ่าน"
-                      className="w-full px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-slate-100 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
 
-                    {/* Password Strength Indicator */}
+                  {/* Password Row + Live Colorized Preview & Strength */}
+                  <div className="px-3.5 py-2.5 space-y-2">
+                    <div className="flex items-center gap-2">
+                      <label
+                        htmlFor="entry-pass-input"
+                        className="text-xs font-semibold text-stone-500 dark:text-slate-400 w-11 flex-shrink-0"
+                      >
+                        Pass
+                      </label>
+                      <input
+                        id="entry-pass-input"
+                        type="text"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="รหัสผ่าน"
+                        className="flex-1 min-w-0 bg-transparent text-stone-900 dark:text-slate-100 text-sm font-mono placeholder:text-stone-400 dark:placeholder:text-slate-500 focus:outline-none"
+                      />
+                      {password && (
+                        <button
+                          type="button"
+                          onClick={() => setPassword('')}
+                          aria-label="ล้างรหัสผ่าน"
+                          className="p-1 text-stone-400 hover:text-stone-700 dark:text-slate-500 dark:hover:text-slate-200 rounded-md transition"
+                        >
+                          <X size={14} />
+                        </button>
+                      )}
+                    </div>
+
                     {passwordStrength && (
-                      <div className="pt-1 space-y-1">
-                        <div className="grid grid-cols-3 gap-1">
-                          {[1, 2, 3].map((step) => (
-                            <span
-                              key={step}
-                              className={`h-1 rounded-full transition-colors ${
-                                step <= passwordStrength.level
-                                  ? passwordStrength.barClass
-                                  : 'bg-slate-800'
-                              }`}
-                            />
-                          ))}
+                      <div className="pt-2 border-t border-dashed border-[#DFD5C3] dark:border-slate-800 space-y-1.5">
+                        <div
+                          data-testid="entry-password-preview"
+                          className="font-mono text-sm tracking-[0.12em] break-all text-center py-1.5 px-2 rounded-xl bg-[#FFFDF8] dark:bg-slate-900 border border-[#E6DCC9]/80 dark:border-slate-800"
+                        >
+                          {renderColorizedPassword(password)}
                         </div>
-                        <div className="flex items-center justify-between text-[10px]">
-                          <span className={passwordStrength.textClass}>
-                            ความแข็งแรง: {passwordStrength.label}
+                        <div className="flex items-center justify-between gap-2 text-[10px]">
+                          <div className="grid grid-cols-3 gap-1 flex-1 max-w-[120px]">
+                            {[1, 2, 3].map((step) => (
+                              <span
+                                key={step}
+                                className={`h-1 rounded-full transition-colors ${
+                                  step <= passwordStrength.level
+                                    ? passwordStrength.barClass
+                                    : 'bg-[#E5DAC6] dark:bg-slate-800'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                          <span className={`font-medium ${passwordStrength.textClass}`}>
+                            {passwordStrength.label} ({password.length} ตัว)
                           </span>
-                          <span className="text-slate-500">{password.length} ตัว</span>
                         </div>
                       </div>
                     )}
@@ -415,17 +439,17 @@ export const EntryModal: React.FC<EntryModalProps> = ({
               </div>
             )}
 
-            {/* SOP Notes Section */}
+            {/* 3. Ruled-Paper SOP Writing Pad */}
             {showSop && (
-              <div className="space-y-1.5 pt-1">
-                <div className="flex items-center justify-between gap-2">
-                  <label className="text-xs font-semibold text-slate-300">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2 px-0.5">
+                  <label className="text-xs font-semibold text-stone-600 dark:text-slate-400">
                     วิธีการทำงาน / ขั้นตอนปฏิบัติงาน (SOP)
                   </label>
                   <button
                     type="button"
                     onClick={() => setPreviewSop((v) => !v)}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300 transition"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#EFE7D8] hover:bg-[#E5DAC6] dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-medium text-stone-700 dark:text-slate-300 transition"
                   >
                     {previewSop ? (
                       <>
@@ -447,47 +471,47 @@ export const EntryModal: React.FC<EntryModalProps> = ({
                     <button
                       type="button"
                       onClick={() => insertSopSnippet('## หัวข้อขั้นตอน')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700/70 rounded-lg text-[11px] text-slate-300 whitespace-nowrap active:scale-95 transition"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#EFE7D8] hover:bg-[#E5DAC6] dark:bg-slate-800 dark:hover:bg-slate-700 border border-[#DFD5C3] dark:border-slate-700/70 rounded-lg text-[11px] text-stone-700 dark:text-slate-300 whitespace-nowrap active:scale-95 transition"
                     >
-                      <Heading2 size={12} className="text-indigo-400" />
+                      <Heading2 size={12} className="text-indigo-600 dark:text-indigo-400" />
                       <span>หัวข้อ</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => insertSopSnippet('- [ ] ')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700/70 rounded-lg text-[11px] text-slate-300 whitespace-nowrap active:scale-95 transition"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#EFE7D8] hover:bg-[#E5DAC6] dark:bg-slate-800 dark:hover:bg-slate-700 border border-[#DFD5C3] dark:border-slate-700/70 rounded-lg text-[11px] text-stone-700 dark:text-slate-300 whitespace-nowrap active:scale-95 transition"
                     >
-                      <CheckSquare size={12} className="text-emerald-400" />
+                      <CheckSquare size={12} className="text-emerald-600 dark:text-emerald-400" />
                       <span>เช็คลิสต์</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => insertSopSnippet('```bash\nคำสั่งที่นี่\n```')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700/70 rounded-lg text-[11px] text-slate-300 whitespace-nowrap active:scale-95 transition"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#EFE7D8] hover:bg-[#E5DAC6] dark:bg-slate-800 dark:hover:bg-slate-700 border border-[#DFD5C3] dark:border-slate-700/70 rounded-lg text-[11px] text-stone-700 dark:text-slate-300 whitespace-nowrap active:scale-95 transition"
                     >
-                      <Terminal size={12} className="text-amber-400" />
+                      <Terminal size={12} className="text-amber-600 dark:text-amber-400" />
                       <span>กล่องคำสั่ง</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => insertSopSnippet('1. ')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700/70 rounded-lg text-[11px] text-slate-300 whitespace-nowrap active:scale-95 transition"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#EFE7D8] hover:bg-[#E5DAC6] dark:bg-slate-800 dark:hover:bg-slate-700 border border-[#DFD5C3] dark:border-slate-700/70 rounded-lg text-[11px] text-stone-700 dark:text-slate-300 whitespace-nowrap active:scale-95 transition"
                     >
-                      <ListOrdered size={12} className="text-sky-400" />
+                      <ListOrdered size={12} className="text-blue-600 dark:text-sky-400" />
                       <span>ลำดับขั้น</span>
                     </button>
                   </div>
                 )}
 
                 {previewSop ? (
-                  <div className="min-h-[112px] p-3.5 bg-slate-950/90 border border-slate-800 rounded-xl space-y-2 text-xs text-slate-200 leading-relaxed">
+                  <div className="min-h-[120px] p-3.5 notebook-ruled border border-[#DFD5C3] dark:border-slate-800 rounded-2xl space-y-2 text-xs text-stone-800 dark:text-slate-200 leading-7">
                     {previewBlocks.length === 0 ? (
-                      <p className="text-slate-500">ยังไม่มีข้อความ SOP</p>
+                      <p className="text-stone-400 dark:text-slate-500">ยังไม่มีข้อความ SOP</p>
                     ) : (
                       previewBlocks.map((b, i) => {
                         if (b.type === 'heading') {
                           return (
-                            <div key={i} className="font-bold text-indigo-300 text-sm">
+                            <div key={i} className="font-bold text-indigo-700 dark:text-indigo-300 text-sm">
                               {b.text}
                             </div>
                           );
@@ -496,7 +520,7 @@ export const EntryModal: React.FC<EntryModalProps> = ({
                           return (
                             <pre
                               key={i}
-                              className="p-2.5 bg-slate-900 border border-slate-800 rounded-lg font-mono text-[11px] text-emerald-300 overflow-x-auto"
+                              className="p-2.5 bg-slate-900 border border-slate-800 rounded-lg font-mono text-[11px] text-emerald-300 overflow-x-auto leading-relaxed"
                             >
                               {b.code}
                             </pre>
@@ -505,7 +529,9 @@ export const EntryModal: React.FC<EntryModalProps> = ({
                         if (b.type === 'checklist') {
                           return (
                             <div key={i} className="flex items-center gap-1.5">
-                              <span className="text-emerald-400">{b.checked ? '☑' : '☐'}</span>
+                              <span className="text-emerald-600 dark:text-emerald-400">
+                                {b.checked ? '☑' : '☐'}
+                              </span>
                               <span>{b.text}</span>
                             </div>
                           );
@@ -517,11 +543,11 @@ export const EntryModal: React.FC<EntryModalProps> = ({
                 ) : (
                   <textarea
                     ref={notesRef}
-                    rows={mode === 'sop' ? 8 : 4}
+                    rows={mode === 'sop' ? 9 : 5}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="เช่น ขั้นตอนที่ 1 ต่อเน็ต, ขั้นตอนที่ 2 รันคำสั่ง..."
-                    className="w-full px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-slate-100 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 leading-relaxed"
+                    className="w-full px-3.5 py-2.5 notebook-ruled border border-[#DFD5C3] dark:border-slate-700 rounded-2xl text-stone-800 dark:text-slate-100 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/40 leading-7"
                   />
                 )}
               </div>
@@ -529,17 +555,14 @@ export const EntryModal: React.FC<EntryModalProps> = ({
           </div>
 
           {/* Sticky Submit Footer */}
-          <div className="px-5 pt-3 pb-safe-modal sm:py-3 flex items-center justify-end gap-2 border-t border-slate-800 bg-slate-900">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2.5 text-xs text-slate-300 hover:bg-slate-800 rounded-xl transition"
-            >
-              ยกเลิก
-            </button>
+          <div className="px-4 pt-3 pb-safe-modal sm:py-3 flex items-center justify-between gap-2 border-t border-[#E5DAC6] dark:border-slate-800 bg-[#FFFDF8] dark:bg-slate-900">
+            <span className="text-[11px] text-stone-500 dark:text-slate-400 truncate">
+              {title.trim() ? `หมวด: ${activeCategoryLabel}` : 'กรอกชื่อเรื่องเพื่อบันทึก'}
+            </span>
             <button
               type="submit"
-              className="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-medium text-xs rounded-xl shadow-lg shadow-blue-500/25 transition"
+              disabled={!title.trim()}
+              className="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-45 active:scale-95 text-white font-semibold text-xs rounded-xl shadow-md shadow-blue-500/25 transition"
             >
               บันทึกข้อมูล
             </button>

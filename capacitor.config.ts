@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.dopas.app',
-  appName: 'DOPAS v1.1.0',
+  appName: 'DOPAS v1.2.0',
   webDir: 'dist',
   server: {
     androidScheme: 'https',
@@ -10,7 +10,7 @@ const config: CapacitorConfig = {
   plugins: {
     SystemBars: {
       insetsHandling: 'css',
-      style: 'DARK',
+      style: 'LIGHT',
       initialViewportFitValueHint: 'cover',
     },
   },

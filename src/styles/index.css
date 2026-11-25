@@ -25,6 +25,9 @@
   .bottom-safe-fab {
     bottom: calc(1.5rem + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
   }
+  .bottom-safe-toast {
+    bottom: calc(5.25rem + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
+  }
   .pt-safe-overlay {
     padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
   }
@@ -32,10 +35,50 @@
 
 body {
   margin: 0;
-  background-color: #0b1120;
-  color: #f1f5f9;
+  background-color: #f7f2e7;
+  color: #292524;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
+html.dark body {
+  background-color: #0d121f;
+  color: #f1f5f9;
+}
+
+/* Notebook paper dot-grid background */
+.notebook-bg {
+  background-color: #f7f2e7;
+  background-image: radial-gradient(rgba(168, 152, 126, 0.38) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+html.dark .notebook-bg {
+  background-color: #0d121f;
+  background-image: radial-gradient(rgba(100, 116, 139, 0.24) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Ruled notebook lines for SOP reading & note previews */
+.notebook-ruled {
+  background-color: #fffdf7;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 27px,
+    rgba(196, 181, 155, 0.35) 27px,
+    rgba(196, 181, 155, 0.35) 28px
+  );
+}
+
+html.dark .notebook-ruled {
+  background-color: rgba(15, 23, 42, 0.85);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 27px,
+    rgba(148, 163, 184, 0.1) 27px,
+    rgba(148, 163, 184, 0.1) 28px
+  );
+}

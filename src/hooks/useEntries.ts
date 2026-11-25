@@ -32,6 +32,17 @@ export function useEntries() {
     return Array.from(set);
   }, [entries]);
 
+  // Reset to 'All' if the active custom category disappears after delete or category edit
+  useEffect(() => {
+    if (selectedCategory === 'All' || selectedCategory === 'Pinned') return;
+    const stillExists = categories.some(
+      (c) => c.toLowerCase() === selectedCategory.toLowerCase()
+    );
+    if (!stillExists) {
+      setSelectedCategory('All');
+    }
+  }, [categories, selectedCategory]);
+
   const filteredEntries = useMemo(() => {
     return filterEntries(entries, searchQuery, selectedCategory, sortBy);
   }, [entries, searchQuery, selectedCategory, sortBy]);

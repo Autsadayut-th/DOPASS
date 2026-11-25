@@ -19,7 +19,7 @@ function renderInlineText(text: string): React.ReactNode {
       return (
         <code
           key={idx}
-          className="px-1.5 py-0.5 mx-0.5 bg-slate-800 text-amber-300 rounded-md font-mono text-[12px] border border-slate-700/70"
+          className="px-1.5 py-0.5 mx-0.5 bg-[#EFE7D8] dark:bg-slate-800 text-amber-800 dark:text-amber-300 rounded-md font-mono text-[12px] border border-[#DFD5C3] dark:border-slate-700/70"
         >
           {part.slice(1, -1)}
         </code>
@@ -89,25 +89,25 @@ export const SopViewerModal: React.FC<SopViewerModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 pt-safe-overlay sm:p-4 bg-black/75 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 pt-safe-overlay sm:p-4 bg-black/60 dark:bg-black/75 backdrop-blur-sm animate-fadeIn"
       onClick={onClose}
     >
       <div
-        className="bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-slideUp"
+        className="bg-[#FFFDF8] dark:bg-slate-900 border border-[#E5DAC6] dark:border-slate-700/80 rounded-t-3xl sm:rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-slideUp"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800 gap-2">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E5DAC6] dark:border-slate-800 gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <BookOpen className="text-indigo-400 flex-shrink-0" size={18} />
-            <h2 className="text-base font-bold text-slate-100 truncate">
+            <BookOpen className="text-indigo-600 dark:text-indigo-400 flex-shrink-0" size={18} />
+            <h2 className="text-base font-bold text-stone-900 dark:text-slate-100 truncate">
               SOP: {entry.title}
             </h2>
           </div>
           <div className="flex items-center gap-1 flex-shrink-0">
             <button
               onClick={handleShareSop}
-              className="p-1.5 text-slate-300 hover:text-blue-300 hover:bg-slate-800 rounded-lg transition active:scale-95"
+              className="p-1.5 text-stone-500 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-300 hover:bg-[#EFE7D8] dark:hover:bg-slate-800 rounded-lg transition active:scale-95"
               title="แชร์เฉพาะ SOP (ไม่ติดรหัสผ่าน)"
               aria-label="แชร์ SOP"
             >
@@ -115,10 +115,10 @@ export const SopViewerModal: React.FC<SopViewerModalProps> = ({
             </button>
             <button
               onClick={handleCopySop}
-              className="flex items-center gap-1 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs text-slate-300 rounded-lg transition"
+              className="flex items-center gap-1 px-2.5 py-1.5 bg-[#EFE7D8] hover:bg-[#E5DAC6] dark:bg-slate-800 dark:hover:bg-slate-700 active:scale-95 text-xs text-stone-700 dark:text-slate-300 rounded-lg transition"
               title="คัดลอกขั้นตอนทั้งหมด"
             >
-              {copied ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+              {copied ? <Check size={14} className="text-emerald-600 dark:text-emerald-400" /> : <Copy size={14} />}
               <span>{copied ? 'Copied!' : 'Copy'}</span>
             </button>
             <button
@@ -126,7 +126,7 @@ export const SopViewerModal: React.FC<SopViewerModalProps> = ({
                 onClose();
                 onEdit(entry);
               }}
-              className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition"
+              className="p-1.5 text-stone-400 hover:text-stone-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-[#EFE7D8] dark:hover:bg-slate-800 rounded-lg transition"
               title="แก้ไข"
               aria-label="แก้ไข SOP"
             >
@@ -134,7 +134,7 @@ export const SopViewerModal: React.FC<SopViewerModalProps> = ({
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-slate-200 rounded-full hover:bg-slate-800 transition"
+              className="p-1.5 text-stone-400 hover:text-stone-700 dark:text-slate-400 dark:hover:text-slate-200 rounded-full hover:bg-[#EFE7D8] dark:hover:bg-slate-800 transition"
               aria-label="ปิดหน้าต่าง"
             >
               <X size={18} />
@@ -146,19 +146,19 @@ export const SopViewerModal: React.FC<SopViewerModalProps> = ({
         {(sharedMsg || checklistStats) && (
           <div className="px-5 pt-3 space-y-2">
             {sharedMsg && (
-              <div className="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs">
+              <div className="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs">
                 {sharedMsg}
               </div>
             )}
             {checklistStats && (
               <div className="space-y-1">
-                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-slate-400">
                   <span>ความคืบหน้าเช็คลิสต์</span>
-                  <span className="text-indigo-300 font-medium">
+                  <span className="text-indigo-700 dark:text-indigo-300 font-medium">
                     {checklistStats.done}/{checklistStats.total} ขั้นตอน
                   </span>
                 </div>
-                <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div className="h-1.5 bg-[#EAE1CF] dark:bg-slate-800 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-indigo-500 transition-all duration-200"
                     style={{ width: `${(checklistStats.done / checklistStats.total) * 100}%` }}
@@ -169,22 +169,22 @@ export const SopViewerModal: React.FC<SopViewerModalProps> = ({
           </div>
         )}
 
-        {/* Content */}
+        {/* Content: Ruled Notebook Sheet */}
         <div className="p-5 overflow-y-auto flex-1">
           {blocks.length === 0 ? (
-            <div className="bg-slate-950/80 border border-slate-800/80 rounded-xl p-4 text-sm text-slate-400">
+            <div className="notebook-ruled border border-[#E6DCC9] dark:border-slate-800/80 rounded-xl p-4 text-sm text-stone-500 dark:text-slate-400">
               ไม่มีบันทึกขั้นตอนการทำงานสำหรับรายการนี้
             </div>
           ) : (
-            <div className="bg-slate-950/80 border border-slate-800/80 rounded-xl p-4 space-y-2.5 text-sm text-slate-200 leading-relaxed select-text">
+            <div className="notebook-ruled border border-[#E6DCC9] dark:border-slate-800/80 rounded-xl p-4 space-y-2.5 text-sm text-stone-800 dark:text-slate-200 leading-7 select-text">
               {blocks.map((block, idx) => {
                 if (block.type === 'heading') {
                   const sizeClass =
                     block.level === 1
-                      ? 'text-base font-bold text-white pt-1'
+                      ? 'text-base font-bold text-stone-900 dark:text-white pt-1'
                       : block.level === 2
-                      ? 'text-sm font-bold text-indigo-300 pt-1'
-                      : 'text-xs font-bold uppercase tracking-wide text-slate-300 pt-1';
+                      ? 'text-sm font-bold text-indigo-700 dark:text-indigo-300 pt-1'
+                      : 'text-xs font-bold uppercase tracking-wide text-stone-600 dark:text-slate-300 pt-1';
                   return (
                     <div key={idx} className={sizeClass}>
                       {renderInlineText(block.text)}
@@ -197,9 +197,9 @@ export const SopViewerModal: React.FC<SopViewerModalProps> = ({
                   return (
                     <div
                       key={idx}
-                      className="rounded-xl bg-slate-900 border border-slate-800 overflow-hidden my-1"
+                      className="rounded-xl bg-slate-900 border border-slate-800 overflow-hidden my-1 shadow-sm"
                     >
-                      <div className="flex items-center justify-between px-3 py-1.5 bg-slate-800/70 border-b border-slate-800">
+                      <div className="flex items-center justify-between px-3 py-1.5 bg-slate-800/80 border-b border-slate-800">
                         <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
                           {block.language}
                         </span>
@@ -222,7 +222,7 @@ export const SopViewerModal: React.FC<SopViewerModalProps> = ({
                           )}
                         </button>
                       </div>
-                      <pre className="p-3 text-xs font-mono text-emerald-300 overflow-x-auto whitespace-pre-wrap break-words">
+                      <pre className="p-3 text-xs font-mono text-emerald-300 overflow-x-auto whitespace-pre-wrap break-words leading-relaxed">
                         <code>{block.code}</code>
                       </pre>
                     </div>
@@ -236,17 +236,25 @@ export const SopViewerModal: React.FC<SopViewerModalProps> = ({
                       type="button"
                       onClick={() => handleToggleChecklist(block.lineIndex)}
                       disabled={!onUpdateNotes}
-                      className="w-full text-left flex items-start gap-2.5 p-2 rounded-lg hover:bg-slate-900/90 active:scale-[0.99] transition"
+                      className="w-full text-left flex items-start gap-2.5 p-1.5 rounded-lg hover:bg-[#EFE7D8]/70 dark:hover:bg-slate-900/90 active:scale-[0.99] transition"
                       aria-pressed={block.checked}
                     >
                       {block.checked ? (
-                        <CheckSquare size={17} className="text-emerald-400 mt-0.5 flex-shrink-0" />
+                        <CheckSquare
+                          size={17}
+                          className="text-emerald-600 dark:text-emerald-400 mt-1 flex-shrink-0"
+                        />
                       ) : (
-                        <Square size={17} className="text-slate-500 mt-0.5 flex-shrink-0" />
+                        <Square
+                          size={17}
+                          className="text-stone-400 dark:text-slate-500 mt-1 flex-shrink-0"
+                        />
                       )}
                       <span
                         className={`text-sm break-words ${
-                          block.checked ? 'line-through text-slate-500' : 'text-slate-200'
+                          block.checked
+                            ? 'line-through text-stone-400 dark:text-slate-500'
+                            : 'text-stone-800 dark:text-slate-200'
                         }`}
                       >
                         {renderInlineText(block.text)}
@@ -259,7 +267,7 @@ export const SopViewerModal: React.FC<SopViewerModalProps> = ({
                   const isBullet = block.marker === '-' || block.marker === '*';
                   return (
                     <div key={idx} className="flex items-start gap-2 pl-1">
-                      <span className="text-indigo-400 font-mono text-xs mt-1 flex-shrink-0">
+                      <span className="text-indigo-600 dark:text-indigo-400 font-mono text-xs mt-1.5 flex-shrink-0">
                         {isBullet ? '•' : block.marker}
                       </span>
                       <span className="break-words">{renderInlineText(block.text)}</span>
@@ -278,10 +286,10 @@ export const SopViewerModal: React.FC<SopViewerModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-5 pt-3 pb-safe-modal sm:py-3 border-t border-slate-800 flex justify-end">
+        <div className="px-5 pt-3 pb-safe-modal sm:py-3 border-t border-[#E5DAC6] dark:border-slate-800 flex justify-end">
           <button
             onClick={onClose}
-            className="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-xl transition"
+            className="px-5 py-2 bg-[#EFE7D8] hover:bg-[#E5DAC6] dark:bg-slate-800 dark:hover:bg-slate-700 text-stone-700 dark:text-slate-300 text-xs font-medium rounded-xl transition"
           >
             ปิดหน้าต่าง
           </button>

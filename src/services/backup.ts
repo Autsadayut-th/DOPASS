@@ -180,8 +180,8 @@ export function importBackupJson(jsonString: string): {
       // Only upsert if entry is new or has newer/equal updatedAt timestamp
       if (!existingEntry || entry.updatedAt >= existingEntry.updatedAt) {
         map.set(id, entry);
+        importedCount++;
       }
-      importedCount++;
     }
 
     const mergedList = Array.from(map.values());

@@ -94,7 +94,9 @@ describe('Backup Service', () => {
       ],
     };
 
-    importBackupJson(JSON.stringify(staleBackup));
+    const res = importBackupJson(JSON.stringify(staleBackup));
+    expect(res.success).toBe(true);
+    expect(res.count).toBe(0);
     const afterImport = getEntries().find((e) => e.id === 'dup-id');
     expect(afterImport?.title).toBe('Newer Local Title');
     expect(afterImport?.password).toBe('newPassword');

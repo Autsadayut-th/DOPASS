@@ -10,6 +10,15 @@ export interface EncryptedPayload {
 }
 
 const PBKDF2_ITERATIONS = 100_000;
+const MIN_PBKDF2_ITERATIONS = 10_000;
+const MAX_PBKDF2_ITERATIONS = 1_000_000;
+
+function assertSubtleCrypto(): SubtleCrypto {
+  if (typeof crypto === 'undefined' || !crypto.subtle) {
+    throw new Error('เบราว์เซอร์นี้ไม่รองรับการเข้ารหัส (ต้องใช้งานผ่าน HTTPS หรือแอป DOPAS)');
+  }
+  return crypto.subtle;
+}
 
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = '';
@@ -35,8 +44,9 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
 }
 
 async function deriveAesKey(passphrase: string, salt: Uint8Array, iterations: number): Promise<CryptoKey> {
+  const subtle = assertSubtleCrypto();
   const enc = new TextEncoder();
-  const baseKey = await crypto.subtle.importKey(
+  const baseKey = await subtle.importKey(
     'raw',
     enc.encode(passphrase),
     'PBKDF2',
@@ -44,7 +54,7 @@ async function deriveAesKey(passphrase: string, salt: Uint8Array, iterations: nu
     ['deriveKey']
   );
 
-  return crypto.subtle.deriveKey(
+  return subtle.deriveKey(
     {
       name: 'PBKDF2',
       salt: toArrayBuffer(salt),
@@ -91,10 +101,19 @@ export async function decryptText(payload: EncryptedPayload, passphrase: string)
     throw new Error('Passphrase is required');
   }
 
+  const iterations = payload.iterations ?? PBKDF2_ITERATIONS;
+  if (
+    !Number.isInteger(iterations) ||
+    iterations < MIN_PBKDF2_ITERATIONS ||
+    iterations > MAX_PBKDF2_ITERATIONS
+  ) {
+    throw new Error('Invalid PBKDF2 iterations in encrypted payload');
+  }
+
   const salt = base64ToBytes(payload.salt);
   const iv = base64ToBytes(payload.iv);
   const ciphertext = base64ToBytes(payload.ciphertext);
-  const key = await deriveAesKey(passphrase, salt, payload.iterations || PBKDF2_ITERATIONS);
+  const key = await deriveAesKey(passphrase, salt, iterations);
 
   const decryptedBuffer = await crypto.subtle.decrypt(
     { name: 'AES-GCM', iv: toArrayBuffer(iv) },
@@ -118,9 +137,10 @@ export function isEncryptedPayload(value: unknown): value is EncryptedPayload {
 }
 
 export async function hashPin(pin: string, existingSaltBase64?: string): Promise<{ hash: string; salt: string }> {
+  const subtle = assertSubtleCrypto();
   const salt = existingSaltBase64 ? base64ToBytes(existingSaltBase64) : crypto.getRandomValues(new Uint8Array(16));
   const enc = new TextEncoder();
-  const baseKey = await crypto.subtle.importKey(
+  const baseKey = await subtle.importKey(
     'raw',
     enc.encode(pin),
     'PBKDF2',
@@ -128,7 +148,7 @@ export async function hashPin(pin: string, existingSaltBase64?: string): Promise
     ['deriveBits']
   );
 
-  const bits = await crypto.subtle.deriveBits(
+  const bits = await subtle.deriveBits(
     {
       name: 'PBKDF2',
       salt: toArrayBuffer(salt),

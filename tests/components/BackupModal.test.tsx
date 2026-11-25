@@ -59,4 +59,21 @@ describe('BackupModal Component', () => {
     });
     expect(onDataRestored).not.toHaveBeenCalled();
   });
+
+  it('clears sensitive passphrase state when closed externally (e.g. Android back button)', () => {
+    const { rerender } = render(
+      <BackupModal isOpen={true} onClose={vi.fn()} onDataRestored={vi.fn()} />
+    );
+
+    const passInput = screen.getByPlaceholderText(/ใส่ Passphrase หากต้องการเข้ารหัส/i) as HTMLInputElement;
+    fireEvent.change(passInput, { target: { value: 'my-secret-pass' } });
+    expect(passInput.value).toBe('my-secret-pass');
+
+    // Simulate closing externally via Android back button (isOpen -> false -> true)
+    rerender(<BackupModal isOpen={false} onClose={vi.fn()} onDataRestored={vi.fn()} />);
+    rerender(<BackupModal isOpen={true} onClose={vi.fn()} onDataRestored={vi.fn()} />);
+
+    const reopenedInput = screen.getByPlaceholderText(/ใส่ Passphrase หากต้องการเข้ารหัส/i) as HTMLInputElement;
+    expect(reopenedInput.value).toBe('');
+  });
 });

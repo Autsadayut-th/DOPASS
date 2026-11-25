@@ -3,8 +3,10 @@ import { hashPin, verifyPin } from './crypto';
 const SETTINGS_KEY = 'dopas_settings_v1';
 
 export type ClipboardClearSeconds = 0 | 30 | 60;
+export type AppTheme = 'paper' | 'dark';
 
 export interface AppSettings {
+  theme: AppTheme;
   clipboardClearSeconds: ClipboardClearSeconds;
   screenshotProtection: boolean;
   showCopyButtons: boolean;
@@ -14,6 +16,7 @@ export interface AppSettings {
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
+  theme: 'paper',
   clipboardClearSeconds: 0,
   screenshotProtection: false,
   showCopyButtons: true,
@@ -29,8 +32,10 @@ export function getSettings(): AppSettings {
 
     const clearSec = parsed.clipboardClearSeconds;
     const validClear: ClipboardClearSeconds = clearSec === 30 || clearSec === 60 ? clearSec : 0;
+    const validTheme: AppTheme = parsed.theme === 'dark' ? 'dark' : 'paper';
 
     return {
+      theme: validTheme,
       clipboardClearSeconds: validClear,
       screenshotProtection: Boolean(parsed.screenshotProtection),
       showCopyButtons: parsed.showCopyButtons !== false,
@@ -54,8 +59,8 @@ export function saveSettings(patch: Partial<AppSettings>): AppSettings {
 
 export async function enableAppPin(pin: string): Promise<AppSettings> {
   const trimmed = pin.trim();
-  if (trimmed.length < 4) {
-    throw new Error('รหัส PIN ต้องมีอย่างน้อย 4 ตัวอักษร');
+  if (trimmed.length < 4 || trimmed.length > 12) {
+    throw new Error('รหัส PIN ต้องมีความยาว 4–12 ตัวอักษร');
   }
   const { hash, salt } = await hashPin(trimmed);
   return saveSettings({
