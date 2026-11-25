@@ -1,5 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { exportBackupJson, importBackupJson } from '../../src/services/backup';
+import {
+  exportBackupJson,
+  exportBackupJsonWithPassphrase,
+  importBackupJson,
+  importBackupJsonAsync,
+  isEncryptedBackupJson,
+} from '../../src/services/backup';
 import { getEntries, saveEntry } from '../../src/services/storage';
 
 describe('Backup Service', () => {
@@ -104,5 +110,38 @@ describe('Backup Service', () => {
     const res = importBackupJson(JSON.stringify({ version: 1, someOtherKey: 123 }));
     expect(res.success).toBe(false);
     expect(res.error).toContain('Invalid backup format');
+  });
+
+  it('exports and imports encrypted JSON backup with passphrase', async () => {
+    saveEntry({
+      title: 'Encrypted Entry',
+      category: 'Finance',
+      username: 'boss',
+      password: 'TopSecretPassword!',
+      notes: 'classified SOP',
+      isPinned: true,
+    });
+
+    const encryptedJson = await exportBackupJsonWithPassphrase('vault-pass-99');
+    expect(isEncryptedBackupJson(encryptedJson)).toBe(true);
+    expect(encryptedJson).not.toContain('TopSecretPassword!');
+
+    localStorage.clear();
+
+    // Missing passphrase should ask for it
+    const missing = await importBackupJsonAsync(encryptedJson);
+    expect(missing.success).toBe(false);
+    expect(missing.needsPassphrase).toBe(true);
+
+    // Wrong passphrase should fail cleanly
+    const wrong = await importBackupJsonAsync(encryptedJson, 'wrong-pass');
+    expect(wrong.success).toBe(false);
+    expect(wrong.needsPassphrase).toBe(true);
+
+    // Correct passphrase should restore entry
+    const ok = await importBackupJsonAsync(encryptedJson, 'vault-pass-99');
+    expect(ok.success).toBe(true);
+    expect(ok.count).toBe(1);
+    expect(getEntries()[0].password).toBe('TopSecretPassword!');
   });
 });

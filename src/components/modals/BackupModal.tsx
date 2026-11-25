@@ -1,6 +1,20 @@
 import React, { useState, useRef } from 'react';
-import { X, Download, Upload, Copy, CheckCircle2, AlertCircle, HardDrive } from 'lucide-react';
-import { exportBackupJson, importBackupJson } from '../../services/backup';
+import {
+  X,
+  Download,
+  Upload,
+  Copy,
+  ClipboardPaste,
+  Lock,
+  CheckCircle2,
+  AlertCircle,
+  HardDrive,
+} from 'lucide-react';
+import {
+  exportBackupJsonWithPassphrase,
+  exportBackupFile,
+  importBackupJsonAsync,
+} from '../../services/backup';
 import { copyToClipboard } from '../../services/clipboard';
 
 interface BackupModalProps {
@@ -15,42 +29,105 @@ export const BackupModal: React.FC<BackupModalProps> = ({
   onDataRestored,
 }) => {
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [exportPassphrase, setExportPassphrase] = useState('');
+  const [showPasteBox, setShowPasteBox] = useState(false);
+  const [pastedJson, setPastedJson] = useState('');
+  const [pendingEncryptedJson, setPendingEncryptedJson] = useState<string | null>(null);
+  const [importPassphrase, setImportPassphrase] = useState('');
+  const [isExporting, setIsExporting] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen) return null;
 
-  const handleExport = () => {
-    try {
-      const json = exportBackupJson();
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const dateStr = new Date().toISOString().slice(0, 10);
-      a.href = url;
-      a.download = `dopas-backup-${dateStr}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+  const resetAndClose = () => {
+    setStatusMsg(null);
+    setExportPassphrase('');
+    setShowPasteBox(false);
+    setPastedJson('');
+    setPendingEncryptedJson(null);
+    setImportPassphrase('');
+    onClose();
+  };
 
-      setStatusMsg({ type: 'success', text: 'ส่งออกไฟล์สำรองข้อมูล (JSON) สำเร็จเรียบร้อย' });
+  const handleExport = async () => {
+    try {
+      setIsExporting(true);
+      const res = await exportBackupFile(exportPassphrase);
+      const encLabel = res.encrypted ? ' (เข้ารหัส AES-GCM)' : '';
+      setStatusMsg({
+        type: 'success',
+        text:
+          res.method === 'native-share'
+            ? `สร้างไฟล์ ${res.filename}${encLabel} และเปิดหน้าต่างแชร์/บันทึกแล้ว`
+            : `ส่งออกไฟล์สำรองข้อมูล (${res.filename})${encLabel} สำเร็จเรียบร้อย`,
+      });
     } catch (err: any) {
-      setStatusMsg({ type: 'error', text: 'เกิดข้อผิดพลาดในการส่งออกข้อมูล: ' + err.message });
+      if (err?.message && /cancel/i.test(err.message)) {
+        return;
+      }
+      setStatusMsg({
+        type: 'error',
+        text: 'เกิดข้อผิดพลาดในการส่งออกข้อมูล: ' + (err?.message || 'Unknown error'),
+      });
+    } finally {
+      setIsExporting(false);
     }
   };
 
   const handleCopyJson = async () => {
     try {
-      const json = exportBackupJson();
+      const json = await exportBackupJsonWithPassphrase(exportPassphrase);
       const ok = await copyToClipboard(json);
       if (ok) {
-        setStatusMsg({ type: 'success', text: 'คัดลอกข้อมูลสำรอง (JSON) ลงคลิปบอร์ดแล้ว' });
+        const encLabel = exportPassphrase.trim() ? ' (เข้ารหัสแล้ว)' : '';
+        setStatusMsg({
+          type: 'success',
+          text: `คัดลอกข้อมูลสำรอง JSON${encLabel} ลงคลิปบอร์ดแล้ว`,
+        });
       } else {
         setStatusMsg({ type: 'error', text: 'ไม่สามารถคัดลอกข้อมูลได้' });
       }
     } catch (err: any) {
       setStatusMsg({ type: 'error', text: 'เกิดข้อผิดพลาดในการคัดลอกข้อมูล: ' + err.message });
     }
+  };
+
+  const runImport = async (content: string, passphrase?: string) => {
+    setIsImporting(true);
+    try {
+      const res = await importBackupJsonAsync(content, passphrase);
+      if (res.success) {
+        setStatusMsg({ type: 'success', text: `กู้คืนข้อมูลสำเร็จเรียบร้อย (${res.count} รายการ)` });
+        setPastedJson('');
+        setShowPasteBox(false);
+        setPendingEncryptedJson(null);
+        setImportPassphrase('');
+        onDataRestored();
+      } else if (res.needsPassphrase) {
+        setPendingEncryptedJson(content);
+        setStatusMsg({ type: 'error', text: res.error || 'กรุณากรอกรหัสผ่านเพื่อถอดรหัสไฟล์' });
+      } else {
+        setPendingEncryptedJson(null);
+        setStatusMsg({ type: 'error', text: 'ไม่สามารถกู้คืนได้: ' + res.error });
+      }
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
+  const handlePasteRestore = () => {
+    if (!pastedJson.trim()) {
+      setStatusMsg({ type: 'error', text: 'กรุณาวางข้อความ JSON ก่อนกู้คืนข้อมูล' });
+      return;
+    }
+    void runImport(pastedJson, importPassphrase);
+  };
+
+  const handleDecryptPending = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingEncryptedJson) return;
+    void runImport(pendingEncryptedJson, importPassphrase);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -60,25 +137,18 @@ export const BackupModal: React.FC<BackupModalProps> = ({
     const reader = new FileReader();
     reader.onload = (event) => {
       const content = event.target?.result as string;
-      const res = importBackupJson(content);
-      if (res.success) {
-        setStatusMsg({ type: 'success', text: `กู้คืนข้อมูลสำเร็จเรียบร้อย (${res.count} รายการ)` });
-        onDataRestored();
-      } else {
-        setStatusMsg({ type: 'error', text: 'ไม่สามารถกู้คืนได้: ' + res.error });
-      }
+      void runImport(content, importPassphrase);
     };
     reader.onerror = () => {
       setStatusMsg({ type: 'error', text: 'ไม่สามารถอ่านไฟล์ได้' });
     };
     reader.readAsText(file);
-    // Reset input
     e.target.value = '';
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-2xl w-full max-w-md flex flex-col shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 pt-safe-overlay sm:p-4 bg-black/75 backdrop-blur-sm animate-fadeIn">
+      <div className="bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
           <div className="flex items-center gap-2">
@@ -86,10 +156,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
             <h2 className="text-base font-bold text-slate-100">สำรองและกู้คืนข้อมูล</h2>
           </div>
           <button
-            onClick={() => {
-              setStatusMsg(null);
-              onClose();
-            }}
+            onClick={resetAndClose}
             className="p-1.5 text-slate-400 hover:text-slate-200 rounded-full hover:bg-slate-800 transition"
           >
             <X size={18} />
@@ -97,9 +164,9 @@ export const BackupModal: React.FC<BackupModalProps> = ({
         </div>
 
         {/* Content */}
-        <div className="p-5 space-y-4">
+        <div className="p-5 space-y-4 overflow-y-auto flex-1">
           <p className="text-xs text-slate-400 leading-relaxed">
-            ข้อมูลทั้งหมดของ DOPAS ถูกเก็บไว้ในเครื่องของคุณ 100% (Offline) คุณสามารถดาวน์โหลดไฟล์ JSON สำรองเก็บไว้ หรือนำเข้าไฟล์เพื่อย้ายเครื่องได้ตลอดเวลา
+            ข้อมูลทั้งหมดของ DOPAS ถูกเก็บไว้ในเครื่องของคุณ 100% (Offline) สามารถส่งออกไฟล์ JSON แบบปกติ หรือใส่ Passphrase เพื่อเข้ารหัส AES-256-GCM ก่อนส่งออกได้
           </p>
 
           {statusMsg && (
@@ -115,19 +182,35 @@ export const BackupModal: React.FC<BackupModalProps> = ({
             </div>
           )}
 
-          {/* Export Button */}
+          {/* Export Section */}
           <div className="bg-slate-800/80 border border-slate-700/60 rounded-xl p-4 space-y-3">
             <div className="space-y-0.5">
               <h3 className="text-xs font-semibold text-slate-100">ส่งออกข้อมูลสำรอง (Export)</h3>
-              <p className="text-[11px] text-slate-400">บันทึกเป็นไฟล์ .json หรือคัดลอกข้อความ JSON สำรองไว้</p>
+              <p className="text-[11px] text-slate-400">แชร์/บันทึกเป็นไฟล์ .json หรือคัดลอกข้อความ JSON สำรองไว้</p>
             </div>
+
+            <div className="space-y-1">
+              <label className="text-[11px] text-slate-300 flex items-center gap-1">
+                <Lock size={11} className="text-emerald-400" />
+                <span>รหัสผ่านเข้ารหัสไฟล์ (ไม่บังคับ — เว้นว่างได้)</span>
+              </label>
+              <input
+                type="password"
+                value={exportPassphrase}
+                onChange={(e) => setExportPassphrase(e.target.value)}
+                placeholder="ใส่ Passphrase หากต้องการเข้ารหัส AES-GCM..."
+                className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
             <div className="flex items-center gap-2">
               <button
                 onClick={handleExport}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs font-medium rounded-xl transition shadow-md shadow-blue-600/20"
+                disabled={isExporting}
+                className="flex-1 flex items-center justify-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-60 active:scale-95 text-white text-xs font-medium rounded-xl transition shadow-md shadow-blue-600/20"
               >
                 <Download size={14} />
-                <span>ดาวน์โหลด .json</span>
+                <span>{isExporting ? 'กำลังส่งออก...' : 'ส่งออก .json'}</span>
               </button>
               <button
                 onClick={handleCopyJson}
@@ -140,36 +223,92 @@ export const BackupModal: React.FC<BackupModalProps> = ({
             </div>
           </div>
 
-          {/* Import Button */}
-          <div className="bg-slate-800/80 border border-slate-700/60 rounded-xl p-4 flex items-center justify-between">
+          {/* Import Section */}
+          <div className="bg-slate-800/80 border border-slate-700/60 rounded-xl p-4 space-y-3">
             <div className="space-y-0.5">
-              <h3 className="text-xs font-semibold text-slate-100">นำเข้าไฟล์สำรอง (Import)</h3>
-              <p className="text-[11px] text-slate-400">เลือกไฟล์ .json เพื่อกู้คืนข้อมูล</p>
+              <h3 className="text-xs font-semibold text-slate-100">นำเข้าข้อมูลสำรอง (Import)</h3>
+              <p className="text-[11px] text-slate-400">รองรับทั้งไฟล์ JSON ปกติ และไฟล์ที่เข้ารหัสด้วย Passphrase</p>
             </div>
             <input
               type="file"
               ref={fileInputRef}
               onChange={handleFileChange}
-              accept=".json"
+              accept=".json,application/json"
               className="hidden"
             />
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-700 hover:bg-slate-600 active:scale-95 text-slate-200 text-xs font-medium rounded-xl transition border border-slate-600/60"
-            >
-              <Upload size={14} />
-              <span>เลือกไฟล์</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isImporting}
+                className="flex-1 flex items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-700 hover:bg-slate-600 disabled:opacity-60 active:scale-95 text-slate-200 text-xs font-medium rounded-xl transition border border-slate-600/60"
+              >
+                <Upload size={14} />
+                <span>เลือกไฟล์ .json</span>
+              </button>
+              <button
+                onClick={() => setShowPasteBox((prev) => !prev)}
+                className={`flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-xl transition active:scale-95 border ${
+                  showPasteBox
+                    ? 'bg-blue-600/20 text-blue-300 border-blue-500/40'
+                    : 'bg-slate-700 hover:bg-slate-600 text-slate-200 border-slate-600/60'
+                }`}
+              >
+                <ClipboardPaste size={14} />
+                <span>วาง JSON</span>
+              </button>
+            </div>
+
+            {showPasteBox && (
+              <div className="space-y-2 pt-1">
+                <textarea
+                  rows={4}
+                  value={pastedJson}
+                  onChange={(e) => setPastedJson(e.target.value)}
+                  placeholder='วางข้อความ JSON ที่นี่ เช่น {"version": 1, "entries": [...]}'
+                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-slate-200 font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 leading-relaxed"
+                />
+                <button
+                  onClick={handlePasteRestore}
+                  disabled={isImporting}
+                  className="w-full py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 active:scale-95 text-white text-xs font-medium rounded-xl transition shadow-md shadow-emerald-600/20"
+                >
+                  กู้คืนจากข้อความ JSON
+                </button>
+              </div>
+            )}
+
+            {pendingEncryptedJson && (
+              <form
+                onSubmit={handleDecryptPending}
+                className="space-y-2 pt-2 border-t border-slate-700/60"
+              >
+                <label className="text-[11px] font-medium text-amber-300 flex items-center gap-1">
+                  <Lock size={12} />
+                  <span>กรอก Passphrase เพื่อถอดรหัสข้อมูลที่นำเข้า</span>
+                </label>
+                <input
+                  type="password"
+                  value={importPassphrase}
+                  onChange={(e) => setImportPassphrase(e.target.value)}
+                  placeholder="กรอก Passphrase..."
+                  className="w-full px-3 py-2 bg-slate-900 border border-amber-500/40 rounded-xl text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+                <button
+                  type="submit"
+                  disabled={isImporting}
+                  className="w-full py-2 bg-amber-600 hover:bg-amber-500 disabled:opacity-60 active:scale-95 text-white text-xs font-medium rounded-xl transition"
+                >
+                  {isImporting ? 'กำลังถอดรหัส...' : 'ถอดรหัสและกู้คืนข้อมูล'}
+                </button>
+              </form>
+            )}
           </div>
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 border-t border-slate-800 flex justify-end">
+        <div className="px-5 pt-3 pb-safe-modal sm:py-3 border-t border-slate-800 flex justify-end">
           <button
-            onClick={() => {
-              setStatusMsg(null);
-              onClose();
-            }}
+            onClick={resetAndClose}
             className="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-xl transition"
           >
             ปิด
@@ -179,4 +318,3 @@ export const BackupModal: React.FC<BackupModalProps> = ({
     </div>
   );
 };
-

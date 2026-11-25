@@ -6,7 +6,7 @@ import {
   deleteEntry as removeEntry,
   togglePin as flipPin,
 } from '../services/storage';
-import { filterEntries } from '../services/filter';
+import { filterEntries, SortMode } from '../services/filter';
 
 export type SaveEntryInput = Omit<DopasEntry, 'id' | 'createdAt' | 'updatedAt'> & { id?: string };
 
@@ -14,6 +14,7 @@ export function useEntries() {
   const [entries, setEntries] = useState<DopasEntry[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [sortBy, setSortBy] = useState<SortMode>('updated');
 
   const reloadData = useCallback(() => {
     setEntries(getEntries());
@@ -32,8 +33,8 @@ export function useEntries() {
   }, [entries]);
 
   const filteredEntries = useMemo(() => {
-    return filterEntries(entries, searchQuery, selectedCategory);
-  }, [entries, searchQuery, selectedCategory]);
+    return filterEntries(entries, searchQuery, selectedCategory, sortBy);
+  }, [entries, searchQuery, selectedCategory, sortBy]);
 
   const saveEntry = useCallback(
     (data: SaveEntryInput) => {
@@ -67,6 +68,8 @@ export function useEntries() {
     setSearchQuery,
     selectedCategory,
     setSelectedCategory,
+    sortBy,
+    setSortBy,
     saveEntry,
     deleteEntry,
     togglePin,

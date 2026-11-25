@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff, Copy, Check, ExternalLink } from 'lucide-react';
 import { copyToClipboard } from '../../services/clipboard';
+import { getSettings } from '../../services/settings';
 
 interface CredentialBoxProps {
   username: string;
@@ -24,7 +25,8 @@ export const CredentialBox: React.FC<CredentialBoxProps> = ({ username, password
 
   const handleCopyPass = async () => {
     if (!password) return;
-    const ok = await copyToClipboard(password);
+    const { clipboardClearSeconds } = getSettings();
+    const ok = await copyToClipboard(password, { autoClearSeconds: clipboardClearSeconds });
     if (ok) {
       setCopiedPass(true);
       setTimeout(() => setCopiedPass(false), 1500);

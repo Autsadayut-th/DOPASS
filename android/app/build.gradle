@@ -52,3 +52,32 @@ try {
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }
+
+// Copy built APKs to <project-root>/apk/ for easy access
+def apkOutDir = rootProject.file("../apk")
+
+tasks.register("copyDebugApk", Copy) {
+    from(layout.buildDirectory.dir("outputs/apk/debug"))
+    include("*.apk")
+    into(apkOutDir)
+    rename { String fileName ->
+        fileName.replace("app-", "DOPAS-")
+    }
+}
+
+tasks.register("copyReleaseApk", Copy) {
+    from(layout.buildDirectory.dir("outputs/apk/release"))
+    include("*.apk")
+    into(apkOutDir)
+    rename { String fileName ->
+        fileName.replace("app-", "DOPAS-")
+    }
+}
+
+tasks.configureEach { task ->
+    if (task.name == "assembleDebug") {
+        task.finalizedBy(tasks.named("copyDebugApk"))
+    } else if (task.name == "assembleRelease") {
+        task.finalizedBy(tasks.named("copyReleaseApk"))
+    }
+}

@@ -1,5 +1,7 @@
+import { Capacitor } from '@capacitor/core';
 import { getEntries } from './storage';
 import { DopasEntry } from '../types/entry';
+import { encryptText, decryptText, isEncryptedPayload } from './crypto';
 
 const STORAGE_KEY = 'dopas_entries_v1';
 
@@ -7,6 +9,19 @@ export interface BackupData {
   version: number;
   exportedAt: number;
   entries: DopasEntry[];
+}
+
+export interface ExportBackupResult {
+  method: 'native-share' | 'web-download';
+  filename: string;
+  encrypted: boolean;
+}
+
+export interface ImportBackupResult {
+  success: boolean;
+  count: number;
+  needsPassphrase?: boolean;
+  error?: string;
 }
 
 export function exportBackupJson(): string {
@@ -17,6 +32,104 @@ export function exportBackupJson(): string {
     entries,
   };
   return JSON.stringify(backup, null, 2);
+}
+
+export async function exportBackupJsonWithPassphrase(passphrase?: string): Promise<string> {
+  const plain = exportBackupJson();
+  const trimmed = passphrase?.trim();
+  if (!trimmed) {
+    return plain;
+  }
+  const encryptedPayload = await encryptText(plain, trimmed);
+  return JSON.stringify(encryptedPayload, null, 2);
+}
+
+export async function exportBackupFile(passphrase?: string): Promise<ExportBackupResult> {
+  const trimmed = passphrase?.trim();
+  const json = await exportBackupJsonWithPassphrase(trimmed);
+  const dateStr = new Date().toISOString().slice(0, 10);
+  const filename = trimmed
+    ? `dopas-backup-${dateStr}.enc.json`
+    : `dopas-backup-${dateStr}.json`;
+
+  if (Capacitor.isNativePlatform()) {
+    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
+    const { Share } = await import('@capacitor/share');
+
+    const written = await Filesystem.writeFile({
+      path: filename,
+      data: json,
+      directory: Directory.Cache,
+      encoding: Encoding.UTF8,
+    });
+
+    await Share.share({
+      title: 'DOPAS Backup',
+      text: `ไฟล์สำรองข้อมูล DOPAS (${dateStr})`,
+      files: [written.uri],
+      dialogTitle: 'บันทึกหรือแชร์ไฟล์สำรองข้อมูล DOPAS',
+    });
+
+    return { method: 'native-share', filename, encrypted: Boolean(trimmed) };
+  }
+
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  return { method: 'web-download', filename, encrypted: Boolean(trimmed) };
+}
+
+export function isEncryptedBackupJson(jsonString: string): boolean {
+  try {
+    return isEncryptedPayload(JSON.parse(jsonString));
+  } catch {
+    return false;
+  }
+}
+
+export async function importBackupJsonAsync(
+  jsonString: string,
+  passphrase?: string
+): Promise<ImportBackupResult> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(jsonString);
+  } catch (err: any) {
+    return { success: false, count: 0, error: err?.message || 'Failed to parse JSON file' };
+  }
+
+  if (isEncryptedPayload(parsed)) {
+    const trimmed = passphrase?.trim();
+    if (!trimmed) {
+      return {
+        success: false,
+        count: 0,
+        needsPassphrase: true,
+        error: 'ไฟล์สำรองนี้ถูกเข้ารหัส กรุณากรอกรหัสผ่าน (Passphrase) เพื่อถอดรหัส',
+      };
+    }
+
+    try {
+      const decryptedJson = await decryptText(parsed, trimmed);
+      return importBackupJson(decryptedJson);
+    } catch {
+      return {
+        success: false,
+        count: 0,
+        needsPassphrase: true,
+        error: 'รหัสผ่านไม่ถูกต้อง หรือไฟล์สำรองข้อมูลเสียหาย',
+      };
+    }
+  }
+
+  return importBackupJson(jsonString);
 }
 
 export function importBackupJson(jsonString: string): {

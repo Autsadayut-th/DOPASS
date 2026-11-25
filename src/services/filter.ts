@@ -1,9 +1,12 @@
 import { DopasEntry } from '../types/entry';
 
+export type SortMode = 'updated' | 'title' | 'created';
+
 export function filterEntries(
   entries: DopasEntry[],
   searchQuery: string,
-  category: string
+  category: string,
+  sortBy: SortMode = 'updated'
 ): DopasEntry[] {
   const q = searchQuery.trim().toLowerCase();
 
@@ -27,6 +30,17 @@ export function filterEntries(
 
       return matchTitle || matchUsername || matchCategory || matchNotes || matchUrl;
     })
-    .sort((a, b) => Number(b.isPinned) - Number(a.isPinned));
-}
+    .sort((a, b) => {
+      // Always keep pinned entries on top
+      const pinDiff = Number(b.isPinned) - Number(a.isPinned);
+      if (pinDiff !== 0) return pinDiff;
 
+      if (sortBy === 'title') {
+        return a.title.localeCompare(b.title, 'th', { sensitivity: 'base' });
+      }
+      if (sortBy === 'created') {
+        return b.createdAt - a.createdAt;
+      }
+      return b.updatedAt - a.updatedAt;
+    });
+}

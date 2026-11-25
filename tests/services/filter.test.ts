@@ -89,5 +89,15 @@ describe('Filter Service', () => {
     const result = filterEntries(unsorted, '', 'All');
     expect(result.map((e) => e.id)).toEqual(['3', '1', '2']);
   });
+
+  it('sorts entries by title and createdAt while keeping pinned entries on top', () => {
+    const byTitle = filterEntries(sampleEntries, '', 'All', 'title');
+    // Entry 1 is pinned so it stays first; unpinned entries 2 (Database) & 3 (Facebook) sort alphabetically
+    expect(byTitle.map((e) => e.id)).toEqual(['1', '2', '3']);
+
+    const byCreated = filterEntries(sampleEntries, '', 'All', 'created');
+    // Entry 1 stays pinned first; entry 3 (createdAt 3000) comes before entry 2 (createdAt 2000)
+    expect(byCreated.map((e) => e.id)).toEqual(['1', '3', '2']);
+  });
 });
 
