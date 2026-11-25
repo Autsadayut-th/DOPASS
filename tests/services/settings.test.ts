@@ -16,14 +16,20 @@ describe('Settings Service', () => {
     const settings = getSettings();
     expect(settings.clipboardClearSeconds).toBe(0);
     expect(settings.screenshotProtection).toBe(false);
+    expect(settings.showCopyButtons).toBe(true);
     expect(settings.pinEnabled).toBe(false);
   });
 
-  it('persists clipboard timer and screenshot protection settings', () => {
-    saveSettings({ clipboardClearSeconds: 30, screenshotProtection: true });
+  it('persists clipboard timer, showCopyButtons, and screenshot protection settings', () => {
+    saveSettings({
+      clipboardClearSeconds: 30,
+      screenshotProtection: true,
+      showCopyButtons: false,
+    });
     const loaded = getSettings();
     expect(loaded.clipboardClearSeconds).toBe(30);
     expect(loaded.screenshotProtection).toBe(true);
+    expect(loaded.showCopyButtons).toBe(false);
   });
 
   it('enables, verifies, and disables app PIN securely', async () => {

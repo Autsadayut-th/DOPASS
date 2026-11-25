@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Shield, Lock, Timer, EyeOff, CheckCircle2, AlertCircle } from 'lucide-react';
+import { X, Shield, Lock, Timer, EyeOff, Copy, CheckCircle2, AlertCircle } from 'lucide-react';
 import {
   AppSettings,
   ClipboardClearSeconds,
@@ -71,6 +71,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     });
   };
 
+  const handleCopyButtonsToggle = () => {
+    const nextShow = !settings.showCopyButtons;
+    const next = saveSettings({ showCopyButtons: nextShow });
+    onSettingsChange(next);
+    setStatusMsg({
+      type: 'success',
+      text: nextShow
+        ? 'แสดงไอคอนคัดลอก (Copy) บนการ์ดแล้ว'
+        : 'ซ่อนปุ่มคัดลอกบนการ์ดเพื่อเพิ่มพื้นที่อ่านแล้ว',
+    });
+  };
+
   const handleSaveNewPin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (pinInput.trim().length < 4) {
@@ -117,8 +129,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 pt-safe-overlay sm:p-4 bg-black/75 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 pt-safe-overlay sm:p-4 bg-black/75 backdrop-blur-sm animate-fadeIn"
+      onClick={onClose}
+    >
+      <div
+        className="bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-slideUp"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
           <div className="flex items-center gap-2">
@@ -282,7 +300,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
 
-          {/* 3. Android Screenshot Protection */}
+          {/* 3. Show/Hide Copy Buttons on Cards */}
+          <div className="bg-slate-800/80 border border-slate-700/60 rounded-xl p-4 flex items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-100">
+                <Copy size={14} className="text-sky-400" />
+                <span>แสดงปุ่มคัดลอก (Copy) บนการ์ด</span>
+              </div>
+              <p className="text-[11px] text-slate-400">
+                ปิดไว้ได้หากเน้นอ่านจากมือถือแล้วพิมพ์ลงคอม เพื่อเพิ่มพื้นที่แสดงผล
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={settings.showCopyButtons}
+              aria-label="แสดงปุ่มคัดลอกบนการ์ด"
+              onClick={handleCopyButtonsToggle}
+              className={`w-11 h-6 rounded-full transition-colors relative flex-shrink-0 ${
+                settings.showCopyButtons ? 'bg-emerald-500' : 'bg-slate-600'
+              }`}
+            >
+              <span
+                className={`block w-4 h-4 rounded-full bg-white shadow transform transition-transform ${
+                  settings.showCopyButtons ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
+
+          {/* 4. Android Screenshot Protection */}
           <div className="bg-slate-800/80 border border-slate-700/60 rounded-xl p-4 flex items-center justify-between gap-3">
             <div className="space-y-0.5">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-100">

@@ -7,6 +7,7 @@ export type ClipboardClearSeconds = 0 | 30 | 60;
 export interface AppSettings {
   clipboardClearSeconds: ClipboardClearSeconds;
   screenshotProtection: boolean;
+  showCopyButtons: boolean;
   pinEnabled: boolean;
   pinHash?: string;
   pinSalt?: string;
@@ -15,6 +16,7 @@ export interface AppSettings {
 const DEFAULT_SETTINGS: AppSettings = {
   clipboardClearSeconds: 0,
   screenshotProtection: false,
+  showCopyButtons: true,
   pinEnabled: false,
 };
 
@@ -31,6 +33,7 @@ export function getSettings(): AppSettings {
     return {
       clipboardClearSeconds: validClear,
       screenshotProtection: Boolean(parsed.screenshotProtection),
+      showCopyButtons: parsed.showCopyButtons !== false,
       pinEnabled: Boolean(parsed.pinEnabled && parsed.pinHash && parsed.pinSalt),
       pinHash: typeof parsed.pinHash === 'string' ? parsed.pinHash : undefined,
       pinSalt: typeof parsed.pinSalt === 'string' ? parsed.pinSalt : undefined,

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, KeyRound, AlertCircle } from 'lucide-react';
+import { Lock, AlertCircle } from 'lucide-react';
 import { verifyAppPin } from '../../services/settings';
 
 interface PinLockScreenProps {
@@ -38,9 +38,11 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({ onUnlock }) => {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center px-6 pt-safe pb-safe">
       <div className="w-full max-w-xs bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5">
         <div className="flex flex-col items-center text-center space-y-2">
-          <div className="p-3.5 bg-gradient-to-tr from-blue-600 to-indigo-500 rounded-2xl shadow-lg shadow-blue-500/20 text-white">
-            <KeyRound size={26} />
-          </div>
+          <img
+            src="/icon-512.png"
+            alt="DOPAS Logo"
+            className="w-16 h-16 rounded-2xl shadow-lg shadow-blue-500/25 border border-slate-700/60 object-cover"
+          />
           <h1 className="text-lg font-extrabold tracking-tight text-white">DOPAS ถูกล็อกอยู่</h1>
           <p className="text-xs text-slate-400">กรอกรหัส PIN เพื่อเปิดดูข้อมูล Vault และ SOP</p>
         </div>

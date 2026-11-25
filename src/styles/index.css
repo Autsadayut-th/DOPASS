@@ -17,7 +17,7 @@
     padding-top: calc(0.75rem + max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)));
   }
   .pb-safe {
-    padding-bottom: calc(6rem + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
+    padding-bottom: calc(7.5rem + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
   }
   .pb-safe-modal {
     padding-bottom: calc(0.75rem + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));

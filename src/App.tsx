@@ -1,8 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { Plus, ShieldCheck, HardDriveDownload, KeyRound, Sparkles, Settings, Lock, ArrowUpDown } from 'lucide-react';
+import {
+  Plus,
+  ShieldCheck,
+  HardDriveDownload,
+  Sparkles,
+  Settings,
+  Lock,
+  ArrowUpDown,
+  LayoutList,
+  Rows3,
+} from 'lucide-react';
 import { DopasEntry } from './types/entry';
-import { useEntries } from './hooks/useEntries';
+import { useEntries, SaveEntryInput } from './hooks/useEntries';
 import { SortMode } from './services/filter';
 import { useAndroidBackButton } from './hooks/useAndroidBackButton';
 import { AppSettings, getSettings } from './services/settings';
@@ -11,11 +21,13 @@ import { SearchBar } from './components/vault/SearchBar';
 import { CategoryFilter } from './components/vault/CategoryFilter';
 import { EntryCard } from './components/vault/EntryCard';
 import { PinLockScreen } from './components/vault/PinLockScreen';
+import { Toast } from './components/vault/Toast';
 import { EntryModal } from './components/modals/EntryModal';
 import { SopViewerModal } from './components/modals/SopViewerModal';
 import { BackupModal } from './components/modals/BackupModal';
 import { ConfirmModal } from './components/modals/ConfirmModal';
 import { SettingsModal } from './components/modals/SettingsModal';
+import { ReadablePasswordModal } from './components/modals/ReadablePasswordModal';
 
 export const App: React.FC = () => {
   const {
@@ -36,6 +48,24 @@ export const App: React.FC = () => {
 
   const [settings, setSettings] = useState<AppSettings>(() => getSettings());
   const [isLocked, setIsLocked] = useState<boolean>(() => getSettings().pinEnabled);
+  const [isCompactView, setIsCompactView] = useState<boolean>(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToastMsg(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setToastMsg(null);
+      toastTimerRef.current = null;
+    }, 2200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   // Modal states
   const [isEntryModalOpen, setIsEntryModalOpen] = useState(false);
@@ -44,6 +74,7 @@ export const App: React.FC = () => {
   const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [deletingEntry, setDeletingEntry] = useState<DopasEntry | undefined>(undefined);
+  const [readablePasswordEntry, setReadablePasswordEntry] = useState<DopasEntry | undefined>(undefined);
 
   // Sync screenshot protection flag on launch
   useEffect(() => {
@@ -88,6 +119,10 @@ export const App: React.FC = () => {
       setDeletingEntry(undefined);
       return true;
     }
+    if (readablePasswordEntry) {
+      setReadablePasswordEntry(undefined);
+      return true;
+    }
     if (isSettingsModalOpen) {
       setIsSettingsModalOpen(false);
       return true;
@@ -111,6 +146,19 @@ export const App: React.FC = () => {
     return false;
   });
 
+  const handleSaveWithToast = (data: SaveEntryInput) => {
+    saveEntry(data);
+    showToast(data.id ? 'บันทึกการแก้ไขเรียบร้อยแล้ว' : 'เพิ่มรายการใหม่เรียบร้อยแล้ว');
+  };
+
+  const handleTogglePinWithToast = (id: string) => {
+    const target = entries.find((e) => e.id === id);
+    togglePin(id);
+    if (target) {
+      showToast(target.isPinned ? 'ยกเลิกการปักหมุดแล้ว' : 'ปักหมุดไว้ด้านบนสุดแล้ว');
+    }
+  };
+
   const handleRequestDelete = (id: string) => {
     const target = entries.find((e) => e.id === id);
     if (target) {
@@ -122,6 +170,7 @@ export const App: React.FC = () => {
     if (!deletingEntry) return;
     deleteEntry(deletingEntry.id);
     setDeletingEntry(undefined);
+    showToast('ลบรายการเรียบร้อยแล้ว');
   };
 
   const handleOpenEdit = (entry: DopasEntry) => {
@@ -157,13 +206,18 @@ export const App: React.FC = () => {
       {/* Top Mobile App Bar */}
       <header className="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 pt-safe pb-3">
         <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <div className="p-2 bg-gradient-to-tr from-blue-600 to-indigo-500 rounded-xl shadow-md shadow-blue-500/20 text-white">
-              <KeyRound size={20} />
-            </div>
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/icon-512.png"
+              alt="DOPAS Logo"
+              className="w-9 h-9 rounded-xl shadow-md shadow-blue-500/20 border border-slate-700/60 object-cover flex-shrink-0"
+            />
             <div>
               <div className="flex items-center gap-1.5">
                 <h1 className="font-extrabold text-base tracking-tight text-white">DOPAS</h1>
+                <span className="text-[10px] px-1.5 py-0.5 font-mono font-semibold rounded-md bg-slate-800 text-slate-300 border border-slate-700/80">
+                  v1.1.0
+                </span>
                 <span className="text-[10px] px-1.5 py-0.5 font-bold uppercase tracking-wider rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1">
                   <ShieldCheck size={10} />
                   Offline
@@ -227,19 +281,34 @@ export const App: React.FC = () => {
               </span>
             )}
           </div>
-          <label className="flex items-center gap-1 text-[11px] text-slate-400 flex-shrink-0">
-            <ArrowUpDown size={12} />
-            <select
-              aria-label="เรียงลำดับรายการ"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortMode)}
-              className="bg-slate-900 border border-slate-700/80 rounded-lg px-2 py-1 text-[11px] text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsCompactView((v) => !v)}
+              className={`p-1.5 rounded-lg border transition active:scale-95 ${
+                isCompactView
+                  ? 'bg-blue-600/20 border-blue-500/40 text-blue-300'
+                  : 'bg-slate-900 border-slate-700/80 text-slate-300 hover:bg-slate-800'
+              }`}
+              title={isCompactView ? 'สลับเป็นมุมมองเต็ม' : 'สลับเป็นมุมมองย่อ (Compact)'}
+              aria-label={isCompactView ? 'สลับเป็นมุมมองเต็ม' : 'สลับเป็นมุมมองย่อ'}
             >
-              <option value="updated">แก้ไขล่าสุด</option>
-              <option value="title">ชื่อ (ก-ฮ / A-Z)</option>
-              <option value="created">สร้างล่าสุด</option>
-            </select>
-          </label>
+              {isCompactView ? <Rows3 size={14} /> : <LayoutList size={14} />}
+            </button>
+            <label className="flex items-center gap-1 text-[11px] text-slate-400">
+              <ArrowUpDown size={12} />
+              <select
+                aria-label="เรียงลำดับรายการ"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortMode)}
+                className="bg-slate-900 border border-slate-700/80 rounded-lg px-2 py-1 text-[11px] text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              >
+                <option value="updated">แก้ไขล่าสุด</option>
+                <option value="title">ชื่อ (ก-ฮ / A-Z)</option>
+                <option value="created">สร้างล่าสุด</option>
+              </select>
+            </label>
+          </div>
         </div>
 
         {/* List of Entry Cards */}
@@ -265,15 +334,19 @@ export const App: React.FC = () => {
             )}
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className={isCompactView ? 'space-y-2' : 'space-y-3'}>
             {filteredEntries.map((entry) => (
               <EntryCard
                 key={entry.id}
                 entry={entry}
+                compact={isCompactView}
+                showCopyButtons={settings.showCopyButtons}
                 onEdit={handleOpenEdit}
                 onDelete={handleRequestDelete}
-                onTogglePin={togglePin}
+                onTogglePin={handleTogglePinWithToast}
                 onOpenSop={(e) => setViewingSopEntry(e)}
+                onExpandPassword={(e) => setReadablePasswordEntry(e)}
+                onCopied={(label) => showToast(`คัดลอก${label}แล้ว`)}
               />
             ))}
           </div>
@@ -281,22 +354,26 @@ export const App: React.FC = () => {
       </main>
 
       {/* Floating Action Button (FAB) */}
-      <div className="fixed bottom-safe-fab right-6 sm:static sm:flex sm:justify-end sm:p-4 z-30">
+      <div className="fixed bottom-safe-fab right-5 sm:static sm:flex sm:justify-end sm:p-4 z-30">
         <button
           onClick={handleOpenNew}
-          className="flex items-center justify-center gap-2 p-4 sm:px-5 sm:py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-full shadow-2xl shadow-blue-600/40 active:scale-95 transition"
+          className="flex items-center justify-center gap-2 p-3.5 sm:px-5 sm:py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-full shadow-2xl shadow-blue-600/40 active:scale-95 transition"
           aria-label="เพิ่มรายการใหม่"
         >
-          <Plus size={22} />
+          <Plus size={20} />
           <span className="hidden sm:inline font-semibold text-sm">เพิ่มรายการใหม่</span>
         </button>
       </div>
+
+      {/* Global Toast Feedback */}
+      <Toast message={toastMsg} />
 
       {/* Modals */}
       <EntryModal
         isOpen={isEntryModalOpen}
         entry={editingEntry}
-        onSave={saveEntry}
+        existingCategories={categories}
+        onSave={handleSaveWithToast}
         onClose={() => setIsEntryModalOpen(false)}
       />
 
@@ -319,6 +396,12 @@ export const App: React.FC = () => {
         settings={settings}
         onSettingsChange={setSettings}
         onClose={() => setIsSettingsModalOpen(false)}
+      />
+
+      <ReadablePasswordModal
+        isOpen={!!readablePasswordEntry}
+        entry={readablePasswordEntry}
+        onClose={() => setReadablePasswordEntry(undefined)}
       />
 
       <ConfirmModal

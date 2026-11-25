@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { EntryModal } from '../../src/components/modals/EntryModal';
+import { EntryModal, evaluatePasswordStrength } from '../../src/components/modals/EntryModal';
 
 describe('EntryModal Component', () => {
   it('renders correctly when open and populates initial values if editing', () => {
@@ -60,7 +60,7 @@ describe('EntryModal Component', () => {
     );
   });
 
-  it('generates a 16-character random password on click', () => {
+  it('generates a 16-character readable random password without ambiguous chars', () => {
     const onSave = vi.fn();
     const onClose = vi.fn();
 
@@ -71,6 +71,37 @@ describe('EntryModal Component', () => {
 
     const passwordInput = screen.getByPlaceholderText(/รหัสผ่าน/i) as HTMLInputElement;
     expect(passwordInput.value).toHaveLength(16);
+    expect(passwordInput.value).not.toMatch(/[0OIl1]/);
+  });
+
+  it('switches to SOP-only mode, inserts checklist snippet, and shows custom categories', () => {
+    render(
+      <EntryModal
+        isOpen={true}
+        existingCategories={['Printer']}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+
+    // Custom existing category appears as quick pill
+    expect(screen.getByRole('button', { name: 'Printer' })).toBeDefined();
+
+    // Switch to SOP-only mode hides username/password inputs
+    fireEvent.click(screen.getByRole('tab', { name: /SOP ล้วน/i }));
+    expect(screen.queryByPlaceholderText(/Username หรือ Email/i)).toBeNull();
+
+    // Quick insert checklist snippet
+    fireEvent.click(screen.getByRole('button', { name: /เช็คลิสต์/i }));
+    const sopTextarea = screen.getByPlaceholderText(/เช่น ขั้นตอนที่ 1/i) as HTMLTextAreaElement;
+    expect(sopTextarea.value).toContain('- [ ] ');
+  });
+
+  it('evaluates password strength levels accurately', () => {
+    expect(evaluatePasswordStrength('')).toBeNull();
+    expect(evaluatePasswordStrength('1234')?.level).toBe(1);
+    expect(evaluatePasswordStrength('Intermed01')?.level).toBe(2);
+    expect(evaluatePasswordStrength('SecureVault#2026')?.level).toBe(3);
   });
 });
 

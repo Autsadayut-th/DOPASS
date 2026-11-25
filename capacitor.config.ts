@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.dopas.app',
-  appName: 'DOPAS',
+  appName: 'DOPAS v1.1.0',
   webDir: 'dist',
   server: {
     androidScheme: 'https',
