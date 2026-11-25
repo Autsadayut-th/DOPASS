@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Pin, Sparkles } from 'lucide-react';
-import { DopasEntry } from '../types/entry';
+import { DopasEntry } from '../../types/entry';
 
 interface EntryModalProps {
   isOpen: boolean;
@@ -66,10 +66,24 @@ export const EntryModal: React.FC<EntryModalProps> = ({
 
   const generateRandomPassword = () => {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
+    const length = 16;
     let res = '';
-    for (let i = 0; i < 16; i++) {
-      res += chars.charAt(Math.floor(Math.random() * chars.length));
+
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const maxUnbiased = Math.floor(0xffffffff / chars.length) * chars.length;
+      const buf = new Uint32Array(1);
+      while (res.length < length) {
+        crypto.getRandomValues(buf);
+        if (buf[0] < maxUnbiased) {
+          res += chars.charAt(buf[0] % chars.length);
+        }
+      }
+    } else {
+      for (let i = 0; i < length; i++) {
+        res += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
     }
+
     setPassword(res);
   };
 

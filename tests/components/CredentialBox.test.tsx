@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { CredentialBox } from '../src/components/CredentialBox';
+import { CredentialBox } from '../../src/components/vault/CredentialBox';
 
 describe('CredentialBox Component', () => {
   it('masks password by default and reveals on eye button click', () => {

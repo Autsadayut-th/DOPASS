@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
-import { X, Download, Upload, CheckCircle2, AlertCircle, HardDrive } from 'lucide-react';
-import { exportBackupJson, importBackupJson } from '../services/backup';
+import { X, Download, Upload, Copy, CheckCircle2, AlertCircle, HardDrive } from 'lucide-react';
+import { exportBackupJson, importBackupJson } from '../../services/backup';
+import { copyToClipboard } from '../../services/clipboard';
 
 interface BackupModalProps {
   isOpen: boolean;
@@ -35,6 +36,20 @@ export const BackupModal: React.FC<BackupModalProps> = ({
       setStatusMsg({ type: 'success', text: 'ส่งออกไฟล์สำรองข้อมูล (JSON) สำเร็จเรียบร้อย' });
     } catch (err: any) {
       setStatusMsg({ type: 'error', text: 'เกิดข้อผิดพลาดในการส่งออกข้อมูล: ' + err.message });
+    }
+  };
+
+  const handleCopyJson = async () => {
+    try {
+      const json = exportBackupJson();
+      const ok = await copyToClipboard(json);
+      if (ok) {
+        setStatusMsg({ type: 'success', text: 'คัดลอกข้อมูลสำรอง (JSON) ลงคลิปบอร์ดแล้ว' });
+      } else {
+        setStatusMsg({ type: 'error', text: 'ไม่สามารถคัดลอกข้อมูลได้' });
+      }
+    } catch (err: any) {
+      setStatusMsg({ type: 'error', text: 'เกิดข้อผิดพลาดในการคัดลอกข้อมูล: ' + err.message });
     }
   };
 
@@ -101,18 +116,28 @@ export const BackupModal: React.FC<BackupModalProps> = ({
           )}
 
           {/* Export Button */}
-          <div className="bg-slate-800/80 border border-slate-700/60 rounded-xl p-4 flex items-center justify-between">
+          <div className="bg-slate-800/80 border border-slate-700/60 rounded-xl p-4 space-y-3">
             <div className="space-y-0.5">
               <h3 className="text-xs font-semibold text-slate-100">ส่งออกข้อมูลสำรอง (Export)</h3>
-              <p className="text-[11px] text-slate-400">บันทึกเป็นไฟล์ .json ลงเครื่อง</p>
+              <p className="text-[11px] text-slate-400">บันทึกเป็นไฟล์ .json หรือคัดลอกข้อความ JSON สำรองไว้</p>
             </div>
-            <button
-              onClick={handleExport}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs font-medium rounded-xl transition shadow-md shadow-blue-600/20"
-            >
-              <Download size={14} />
-              <span>ดาวน์โหลด</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleExport}
+                className="flex-1 flex items-center justify-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs font-medium rounded-xl transition shadow-md shadow-blue-600/20"
+              >
+                <Download size={14} />
+                <span>ดาวน์โหลด .json</span>
+              </button>
+              <button
+                onClick={handleCopyJson}
+                className="flex items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-700 hover:bg-slate-600 active:scale-95 text-slate-200 text-xs font-medium rounded-xl transition border border-slate-600/60"
+                title="คัดลอก JSON (สำรองสำหรับมือถือ)"
+              >
+                <Copy size={14} />
+                <span>คัดลอก JSON</span>
+              </button>
+            </div>
           </div>
 
           {/* Import Button */}

@@ -1,19 +1,27 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState } from 'react';
 import { Plus, ShieldCheck, HardDriveDownload, KeyRound, Sparkles } from 'lucide-react';
 import { DopasEntry } from './types/entry';
-import { getEntries, saveEntry, deleteEntry, togglePin, seedDefaultDataIfEmpty } from './services/storage';
-import { filterEntries } from './services/filter';
-import { SearchBar } from './components/SearchBar';
-import { CategoryFilter } from './components/CategoryFilter';
-import { EntryCard } from './components/EntryCard';
-import { EntryModal } from './components/EntryModal';
-import { SopViewerModal } from './components/SopViewerModal';
-import { BackupModal } from './components/BackupModal';
+import { useEntries } from './hooks/useEntries';
+import { SearchBar } from './components/vault/SearchBar';
+import { CategoryFilter } from './components/vault/CategoryFilter';
+import { EntryCard } from './components/vault/EntryCard';
+import { EntryModal } from './components/modals/EntryModal';
+import { SopViewerModal } from './components/modals/SopViewerModal';
+import { BackupModal } from './components/modals/BackupModal';
 
 export const App: React.FC = () => {
-  const [entries, setEntries] = useState<DopasEntry[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const {
+    filteredEntries,
+    categories,
+    searchQuery,
+    setSearchQuery,
+    selectedCategory,
+    setSelectedCategory,
+    saveEntry,
+    deleteEntry,
+    togglePin,
+    reloadData,
+  } = useEntries();
 
   // Modal states
   const [isEntryModalOpen, setIsEntryModalOpen] = useState(false);
@@ -21,45 +29,10 @@ export const App: React.FC = () => {
   const [viewingSopEntry, setViewingSopEntry] = useState<DopasEntry | undefined>(undefined);
   const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
 
-  // Initialize and load
-  useEffect(() => {
-    seedDefaultDataIfEmpty();
-    setEntries(getEntries());
-  }, []);
-
-  const reloadData = () => {
-    setEntries(getEntries());
-  };
-
-  // Derive unique categories
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    entries.forEach((e) => {
-      if (e.category) set.add(e.category);
-    });
-    return Array.from(set);
-  }, [entries]);
-
-  // Filter entries
-  const filteredEntries = useMemo(() => {
-    return filterEntries(entries, searchQuery, selectedCategory);
-  }, [entries, searchQuery, selectedCategory]);
-
-  const handleSaveEntry = (data: Omit<DopasEntry, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }) => {
-    saveEntry(data);
-    reloadData();
-  };
-
   const handleDeleteEntry = (id: string) => {
     if (window.confirm('คุณต้องการลบรายการนี้ใช่หรือไม่?')) {
       deleteEntry(id);
-      reloadData();
     }
-  };
-
-  const handleTogglePin = (id: string) => {
-    togglePin(id);
-    reloadData();
   };
 
   const handleOpenEdit = (entry: DopasEntry) => {
@@ -157,7 +130,7 @@ export const App: React.FC = () => {
                 entry={entry}
                 onEdit={handleOpenEdit}
                 onDelete={handleDeleteEntry}
-                onTogglePin={handleTogglePin}
+                onTogglePin={togglePin}
                 onOpenSop={(e) => setViewingSopEntry(e)}
               />
             ))}
@@ -181,7 +154,7 @@ export const App: React.FC = () => {
       <EntryModal
         isOpen={isEntryModalOpen}
         entry={editingEntry}
-        onSave={handleSaveEntry}
+        onSave={saveEntry}
         onClose={() => setIsEntryModalOpen(false)}
       />
 

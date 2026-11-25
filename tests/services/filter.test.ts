@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { filterEntries } from '../src/services/filter';
-import { DopasEntry } from '../src/types/entry';
+import { filterEntries } from '../../src/services/filter';
+import { DopasEntry } from '../../src/types/entry';
 
 const sampleEntries: DopasEntry[] = [
   {
@@ -78,6 +78,16 @@ describe('Filter Service', () => {
     const result = filterEntries(sampleEntries, '(Prod)', 'All');
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe('2');
+  });
+
+  it('sorts pinned entries to the top while preserving relative order', () => {
+    const unsorted: DopasEntry[] = [
+      { ...sampleEntries[1], isPinned: false },
+      { ...sampleEntries[2], isPinned: true },
+      { ...sampleEntries[0], isPinned: true },
+    ];
+    const result = filterEntries(unsorted, '', 'All');
+    expect(result.map((e) => e.id)).toEqual(['3', '1', '2']);
   });
 });
 

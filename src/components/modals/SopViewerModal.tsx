@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { X, Copy, Check, Edit3, BookOpen } from 'lucide-react';
-import { DopasEntry } from '../types/entry';
-import { copyToClipboard } from '../services/clipboard';
+import { DopasEntry } from '../../types/entry';
+import { copyToClipboard } from '../../services/clipboard';
 
 interface SopViewerModalProps {
   isOpen: boolean;

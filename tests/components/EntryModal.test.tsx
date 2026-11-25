@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { EntryModal } from '../src/components/EntryModal';
+import { EntryModal } from '../../src/components/modals/EntryModal';
 
 describe('EntryModal Component', () => {
   it('renders correctly when open and populates initial values if editing', () => {
@@ -58,6 +58,19 @@ describe('EntryModal Component', () => {
         password: 'secretPass!',
       })
     );
+  });
+
+  it('generates a 16-character random password on click', () => {
+    const onSave = vi.fn();
+    const onClose = vi.fn();
+
+    render(<EntryModal isOpen={true} onSave={onSave} onClose={onClose} />);
+
+    const genBtn = screen.getByRole('button', { name: /สุ่มรหัส/i });
+    fireEvent.click(genBtn);
+
+    const passwordInput = screen.getByPlaceholderText(/รหัสผ่าน/i) as HTMLInputElement;
+    expect(passwordInput.value).toHaveLength(16);
   });
 });
 

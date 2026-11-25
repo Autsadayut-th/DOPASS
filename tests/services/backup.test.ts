@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { exportBackupJson, importBackupJson } from '../src/services/backup';
-import { getEntries, saveEntry } from '../src/services/storage';
+import { exportBackupJson, importBackupJson } from '../../src/services/backup';
+import { getEntries, saveEntry } from '../../src/services/storage';
 
 describe('Backup Service', () => {
   beforeEach(() => {

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff, Copy, Check, ExternalLink } from 'lucide-react';
-import { copyToClipboard } from '../services/clipboard';
+import { copyToClipboard } from '../../services/clipboard';
 
 interface CredentialBoxProps {
   username: string;

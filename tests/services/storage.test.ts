@@ -1,17 +1,13 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { getEntries, saveEntry, deleteEntry, togglePin, seedDefaultDataIfEmpty } from '../src/services/storage';
+import { getEntries, saveEntry, deleteEntry, togglePin } from '../../src/services/storage';
 
 describe('Storage Service', () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
-  it('seeds default data when empty', () => {
-    seedDefaultDataIfEmpty();
-    const entries = getEntries();
-    expect(entries.length).toBeGreaterThan(0);
-    expect(entries[0].title).toBeDefined();
-    expect(entries[0].password).toBeDefined();
+  it('starts empty when no entries are stored', () => {
+    expect(getEntries()).toEqual([]);
   });
 
   it('creates and retrieves entries', () => {

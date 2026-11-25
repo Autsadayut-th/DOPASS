@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Pin, Edit3, Trash2, BookOpen, ChevronDown, ChevronUp } from 'lucide-react';
-import { DopasEntry } from '../types/entry';
+import { Pin, Edit3, Trash2, BookOpen, ChevronDown, ChevronUp, ChevronRight } from 'lucide-react';
+import { DopasEntry } from '../../types/entry';
 import { CredentialBox } from './CredentialBox';
 
 interface EntryCardProps {
@@ -85,11 +85,17 @@ export const EntryCard: React.FC<EntryCardProps> = ({
             >
               <BookOpen size={14} />
               <span>ขั้นตอนทำงาน (SOP)</span>
-              {showSopSnippet ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              {onOpenSop ? (
+                <ChevronRight size={14} />
+              ) : showSopSnippet ? (
+                <ChevronUp size={14} />
+              ) : (
+                <ChevronDown size={14} />
+              )}
             </button>
           </div>
 
-          {showSopSnippet && (
+          {!onOpenSop && showSopSnippet && (
             <div className="mt-2 p-2.5 bg-slate-900/90 rounded-xl text-xs text-slate-300 font-mono whitespace-pre-wrap break-words leading-relaxed border border-slate-800 max-h-36 overflow-y-auto">
               {entry.notes}
             </div>

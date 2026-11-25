@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { copyToClipboard } from '../src/services/clipboard';
+import { copyToClipboard } from '../../src/services/clipboard';
 
 describe('Clipboard Service', () => {
   beforeEach(() => {
